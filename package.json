@@ -1,0 +1,23 @@
+{
+  "name": "perspective-remover",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "bun --hot run scripts/dev.ts",
+    "build": "bun run scripts/build.ts",
+    "check": "tsc --noEmit",
+    "test": "bun test tests",
+    "test:e2e": "playwright test",
+    "test:e2e:ui": "playwright test --ui",
+    "test:watch": "bun test tests --watch",
+    "serve": "bun run scripts/preview.ts",
+    "preview": "bun run scripts/preview.ts",
+    "clean": "rm -rf dist test-results",
+    "lint": "bun run check"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@types/bun": "latest",
+    "typescript": "latest"
+  }
+}

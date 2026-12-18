@@ -1,0 +1,83 @@
+# Perspective Remover
+
+A local, full-screen browser editor that rectifies a quadrilateral in an image and exports the cropped result as PNG or JPG.
+
+## Features
+
+- Load any browser-supported image file
+- Drag four orange corner handles or move the flat-surface quadrilateral by dragging a border
+- Estimate the rectangle's aspect ratio from its four corners or enter a custom width-to-height ratio
+- Apply the perspective transform in-browser
+- Add a separate crop frame around the transformed image
+- Export PNG (with transparency) or JPG (on a white background)
+- Pan and zoom the workspace for precise placement
+
+Processing happens entirely in the browser. Source images are never uploaded.
+
+## Requirements
+
+- [Bun](https://bun.sh/) 1.2 or newer
+
+## Run locally
+
+```bash
+bun install
+bun run dev
+```
+
+Open `http://localhost:4173`.
+
+## Workflow
+
+1. Choose an photo.
+2. Drag the orange handles to align the four corners with the flat surface shown in the photo.
+3. Choose an aspect-ratio strategy, then apply the transform. The automatic estimate assumes square pixels, a centered principal point, and negligible lens distortion; the user-provided strategy accepts a width-to-height ratio.
+4. Resize or move the dashed crop frame. The crop is initialized around the largest opaque rectangular region.
+5. Choose PNG or JPG and export.
+
+PNG exports preserve transparency outside the selected image. JPG exports use a white background. Download names include the original filename stem, `-perspective-removed`, and a timestamp.
+
+If the selected geometry cannot produce a valid ratio under the centered-camera model, adjust the corners or use a less oblique view.
+
+## Controls
+
+- Scroll or pinch to zoom toward the pointer
+- Drag empty space, hold Space and drag, or middle-drag to pan; this works at 100% zoom too
+- Double-click to toggle between fit and 2.5× zoom
+- Use `+`, `-`, or `0` to zoom in, zoom out, or reset
+- Use the toolbar at the bottom-right for zoom controls
+
+The maximum relative zoom is 16×.
+
+## Scripts
+
+| Command | Purpose |
+| --- | --- |
+| `bun run dev` | Start the live development server |
+| `bun run test` | Run the unit test suite |
+| `bun run test:e2e` | Run Playwright end-to-end tests (install browsers with `bunx playwright install` first) |
+| `bun run test:e2e:ui` | Run Playwright end-to-end tests in UI mode |
+| `bun run test:watch` | Run tests in watch mode |
+| `bun run check` | Run strict TypeScript checking |
+| `bun run lint` | Run linting (TypeScript check) |
+| `bun run build` | Create a static build in `dist/` |
+| `bun run clean` | Remove `dist/` and `test-results/` directories |
+| `bun run serve` / `bun run preview` | Serve the existing `dist/` build |
+
+The `dist/` output can be hosted by any static web server.
+
+## Project structure
+
+- `src/app.ts` — application orchestration and export workflow
+- `src/editor.ts` — editor state and canvas integration
+- `src/editor/interactions.ts` — pointer, keyboard, wheel, pinch, and pan handling
+- `src/editor/viewport.ts` — fit, resize, zoom, pan, and coordinate transforms
+- `src/editor/hitTest.ts` — handle and edge hit testing
+- `src/editor/render.ts` — canvas rendering
+- `src/aspect-ratio.ts` — registered automatic and user-provided ratio strategies
+- `src/geometry.ts` — homography and quadrilateral operations
+- `src/crop.ts` — largest-opaque-rectangle calculation
+- `src/warp.ts` — perspective sampling and canvas encoding
+- `src/types.ts` — shared geometry types
+- `tests/` — independent unit tests for geometry, viewport, hit testing, crop, and output sizing
+- `e2e/` — Playwright workflows for transforming, cropping, and exporting images

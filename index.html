@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#171a21" />
+    <title>Perspective Remover</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <main id="app" class="app">
+      <section class="workspace" aria-label="Image workspace">
+        <canvas id="sourceCanvas"></canvas>
+        <div class="zoom-toolbar" role="toolbar" aria-label="Zoom">
+          <button id="zoomOutButton" type="button" title="Zoom out (−)" aria-label="Zoom out">−</button>
+          <button id="zoomLevelButton" type="button" title="Reset zoom (0)" aria-label="Reset zoom">100%</button>
+          <button id="zoomInButton" type="button" title="Zoom in (+)" aria-label="Zoom in">+</button>
+          <button id="zoomFitButton" type="button" title="Fit image (0)" aria-label="Fit image">Fit</button>
+        </div>
+      </section>
+
+      <aside class="panel">
+        <header class="panel-header">
+          <h1 id="stageTitle">1. Choose a file</h1>
+          <label id="newFileButton" class="new-file-button" hidden>
+            <span>New file</span>
+            <input id="newFileInput" type="file" accept="image/*" />
+          </label>
+        </header>
+
+        <section id="stageFile" class="stage">
+          <label class="file-button">
+            <span>Choose image</span>
+            <input id="fileInput" type="file" accept="image/*" />
+          </label>
+        </section>
+
+        <section id="stagePoints" class="stage" hidden>
+          <div class="ratio-settings">
+            <label for="ratioStrategySelect">Aspect ratio</label>
+            <select id="ratioStrategySelect">
+              <option value="centered-pinhole">Estimate from corners</option>
+              <option value="user-provided">User-provided ratio</option>
+            </select>
+            <div id="userRatioControls" class="user-ratio-controls" hidden>
+              <label for="userRatioInput">Width / height ratio</label>
+              <input id="userRatioInput" type="number" value="1.5" min="0.01" step="0.01" />
+            </div>
+          </div>
+          <button id="applyButton" type="button" class="primary">Apply transform</button>
+        </section>
+
+        <section id="stageCrop" class="stage" hidden>
+          <div class="export-row">
+            <select id="formatSelect" aria-label="Export format">
+              <option value="png">PNG</option>
+              <option value="jpeg">JPG</option>
+            </select>
+            <button id="exportButton" type="button" class="primary">Export</button>
+          </div>
+        </section>
+
+        <p id="status" role="status">Choose an image to begin.</p>
+      </aside>
+    </main>
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>
