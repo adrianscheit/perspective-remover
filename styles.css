@@ -59,6 +59,7 @@ h1 { margin: 0; overflow: hidden; font-size: 14px; line-height: 26px; white-spac
 
 .file-button {
   display: flex;
+  gap: 6px;
   min-height: 38px;
   align-items: center;
   justify-content: center;
@@ -74,9 +75,16 @@ h1 { margin: 0; overflow: hidden; font-size: 14px; line-height: 26px; white-spac
 .new-file-button input { position: absolute; width: 1px; height: 1px; opacity: 0; }
 .file-button:focus-within,
 .new-file-button:focus-within { outline: 2px solid #ffb428; outline-offset: 1px; }
+.file-button > span,
+.new-file-button > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
 
 .new-file-button {
   display: flex;
+  gap: 4px;
   height: 26px;
   flex: none;
   align-items: center;
@@ -112,9 +120,15 @@ input, select {
   font-size: 12px;
   font-weight: 700;
 }
+.stage button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
 .stage .primary { border-color: #ffb428; color: #171a21; background: #ffb428; }
 #applyButton { width: 100%; }
-.export-row { display: grid; grid-template-columns: 72px 1fr; gap: 5px; }
+.export-row { display: grid; grid-template-columns: 88px 1fr; gap: 5px; }
 .export-row select { padding: 0 6px; }
 
 #status { margin: 5px 1px 0; min-height: 18px; color: #bfc6d3; font-size: 11px; line-height: 1.35; }

@@ -254,10 +254,10 @@ export class App {
     this.stageCrop.hidden = stage !== "crop";
     this.newFileButton.hidden = stage === "file";
     this.stageTitle.textContent = stage === "file"
-      ? "1. Choose a file"
+      ? "📂 1. Choose a file"
       : stage === "points"
-        ? "2. Four corners"
-        : "3. Crop and export";
+        ? "🎯 2. Four corners"
+        : "✂️ 3. Crop and export";
     this.editor.setStage(stage === "crop" ? "crop" : "points");
   }
 }
