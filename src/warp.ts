@@ -1,5 +1,5 @@
 import type { Quad, RectSize } from "./types";
-import { fitWarpLayout } from "./warp-layout";
+import { WarpLayout } from "./warp-layout";
 
 export interface WarpResult {
   readonly canvas: HTMLCanvasElement;
@@ -10,7 +10,7 @@ export function warpImage(source: HTMLImageElement | HTMLCanvasElement, sourceQu
   const sourceWidth = source instanceof HTMLCanvasElement ? source.width : source.naturalWidth;
   const sourceHeight = source instanceof HTMLCanvasElement ? source.height : source.naturalHeight;
 
-  const { layout } = fitWarpLayout(sourceQuad, { width: sourceWidth, height: sourceHeight }, size);
+  const { layout } = WarpLayout.fit(sourceQuad, { width: sourceWidth, height: sourceHeight }, size);
   const destinationWidth = layout.canvasSize.width;
   const destinationHeight = layout.canvasSize.height;
 

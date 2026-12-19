@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { transformPoint } from "../src/geometry";
 import type { Point, Quad } from "../src/types";
-import { computeWarpLayout, fitWarpLayout } from "../src/warp-layout";
+import { WarpLayout } from "../src/warp-layout";
 
 const fullImage: Quad = [
   { x: 0, y: 0 },
@@ -17,7 +17,7 @@ function expectPoint(actual: Point, expected: Point, precision = 6): void {
 
 describe("warp layout", () => {
   test("maps the full image selection without shifting or scaling", () => {
-    const layout = computeWarpLayout(fullImage, { width: 100, height: 100 }, { width: 100, height: 100 });
+    const layout = new WarpLayout(fullImage, { width: 100, height: 100 }, { width: 100, height: 100 });
 
     expect(layout.canvasSize).toEqual({ width: 100, height: 100 });
     layout.imageQuad.forEach((point, index) => expectPoint(point, fullImage[index]!));
@@ -34,7 +34,7 @@ describe("warp layout", () => {
       { x: 180, y: 80 },
       { x: 20, y: 80 },
     ];
-    const layout = computeWarpLayout(selection, { width: 200, height: 100 }, { width: 160, height: 60 });
+    const layout = new WarpLayout(selection, { width: 200, height: 100 }, { width: 160, height: 60 });
 
     expect(layout.canvasSize).toEqual({ width: 200, height: 100 });
     const expectedImage: Quad = [
@@ -57,7 +57,7 @@ describe("warp layout", () => {
       { x: 340, y: 250 },
       { x: 60, y: 250 },
     ];
-    const layout = computeWarpLayout(selection, { width: 400, height: 300 }, { width: 200, height: 100 });
+    const layout = new WarpLayout(selection, { width: 400, height: 300 }, { width: 200, height: 100 });
 
     expect(layout.canvasSize).toEqual({ width: 445, height: 156 });
 
@@ -77,7 +77,7 @@ describe("warp layout", () => {
       { x: 340, y: 250 },
       { x: 60, y: 250 },
     ];
-    const layout = computeWarpLayout(selection, { width: 400, height: 300 }, { width: 200, height: 100 });
+    const layout = new WarpLayout(selection, { width: 400, height: 300 }, { width: 200, height: 100 });
     const sourceBounds: Quad = [
       { x: 0, y: 0 },
       { x: 400, y: 0 },
@@ -98,7 +98,7 @@ describe("warp layout", () => {
       { x: 20, y: 20 },
       { x: 30, y: 30 },
     ];
-    expect(() => computeWarpLayout(collinear, { width: 100, height: 100 }, { width: 100, height: 100 })).toThrow();
+    expect(() => new WarpLayout(collinear, { width: 100, height: 100 }, { width: 100, height: 100 })).toThrow();
   });
 });
 
@@ -111,13 +111,13 @@ describe("fit warp layout", () => {
   ];
 
   test("keeps the desired size when the transformed photo fits", () => {
-    const fitted = fitWarpLayout(fullImage, { width: 100, height: 100 }, { width: 100, height: 100 });
+    const fitted = WarpLayout.fit(fullImage, { width: 100, height: 100 }, { width: 100, height: 100 });
     expect(fitted.destinationSize).toEqual({ width: 100, height: 100 });
     expect(fitted.layout.canvasSize).toEqual({ width: 100, height: 100 });
   });
 
   test("scales down when the transformed photo exceeds the pixel budget", () => {
-    const fitted = fitWarpLayout(
+    const fitted = WarpLayout.fit(
       selection,
       { width: 400, height: 300 },
       { width: 200, height: 100 },
@@ -130,7 +130,7 @@ describe("fit warp layout", () => {
   });
 
   test("scales down when the transformed photo exceeds the dimension limit", () => {
-    const fitted = fitWarpLayout(
+    const fitted = WarpLayout.fit(
       selection,
       { width: 400, height: 300 },
       { width: 200, height: 100 },
@@ -148,6 +148,6 @@ describe("fit warp layout", () => {
       { x: 20, y: 20 },
       { x: 30, y: 30 },
     ];
-    expect(() => fitWarpLayout(collinear, { width: 100, height: 100 }, { width: 100, height: 100 })).toThrow();
+    expect(() => WarpLayout.fit(collinear, { width: 100, height: 100 }, { width: 100, height: 100 })).toThrow();
   });
 });
