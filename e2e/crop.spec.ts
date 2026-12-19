@@ -75,12 +75,16 @@ test("exports exactly the area selected by the crop frame", async ({ page }) => 
   const expectedHeight = Math.round(targetCrop.bottom * transform.height) - Math.round(targetCrop.top * transform.height);
   expect(exportedImage).toEqual({ width: expectedWidth, height: expectedHeight });
 
+  const leftX = Math.floor(exportedImage.width * 0.25);
+  const rightX = Math.floor(exportedImage.width * 0.75);
+  const topY = Math.floor(exportedImage.height * 0.25);
+  const bottomY = Math.floor(exportedImage.height * 0.75);
   const samples = await samplePngPixels(page, png, [
     { name: "topLeft", x: 0, y: 0 },
-    { name: "leftTop", x: 400, y: 562 },
-    { name: "leftBottom", x: 400, y: 1000 },
-    { name: "rightTop", x: 1200, y: 562 },
-    { name: "rightBottom", x: 1200, y: 1000 },
+    { name: "leftTop", x: leftX, y: topY },
+    { name: "leftBottom", x: leftX, y: bottomY },
+    { name: "rightTop", x: rightX, y: topY },
+    { name: "rightBottom", x: rightX, y: bottomY },
   ]);
 
   expect(samples.topLeft).toEqual([220, 38, 38, 255]);

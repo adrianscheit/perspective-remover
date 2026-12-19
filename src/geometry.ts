@@ -1,4 +1,4 @@
-import type { Bounds, Point, Quad, RectSize } from "./types";
+import type { Bounds, Point, Quad } from "./types";
 
 export type Homography = readonly [readonly number[], readonly number[], readonly number[]];
 
@@ -239,16 +239,6 @@ export function isConvexQuad(quad: Quad): boolean {
     }
   }
   return true;
-}
-
-export function outputSize(widthUnits: number, heightUnits: number): RectSize {
-  if (!Number.isFinite(widthUnits) || !Number.isFinite(heightUnits) || widthUnits <= 0 || heightUnits <= 0) {
-    throw new Error("Width and height must be positive numbers");
-  }
-  const ratio = widthUnits / heightUnits;
-  const longSide = 1600;
-  if (ratio >= 1) return { width: longSide, height: Math.max(1, Math.round(longSide / ratio)) };
-  return { width: Math.max(1, Math.round(longSide * ratio)), height: longSide };
 }
 
 export function createQuad(points: readonly Point[]): Quad {

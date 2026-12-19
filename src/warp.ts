@@ -1,6 +1,5 @@
-import { transformPoint } from "./geometry";
 import type { Quad, RectSize } from "./types";
-import { computeWarpLayout } from "./warp-layout";
+import { fitWarpLayout } from "./warp-layout";
 
 export interface WarpResult {
   readonly canvas: HTMLCanvasElement;
@@ -11,12 +10,9 @@ export function warpImage(source: HTMLImageElement | HTMLCanvasElement, sourceQu
   const sourceWidth = source instanceof HTMLCanvasElement ? source.width : source.naturalWidth;
   const sourceHeight = source instanceof HTMLCanvasElement ? source.height : source.naturalHeight;
 
-  const layout = computeWarpLayout(sourceQuad, { width: sourceWidth, height: sourceHeight }, size);
+  const { layout } = fitWarpLayout(sourceQuad, { width: sourceWidth, height: sourceHeight }, size);
   const destinationWidth = layout.canvasSize.width;
   const destinationHeight = layout.canvasSize.height;
-  if (destinationWidth > 16000 || destinationHeight > 16000) {
-    throw new Error("The selected area is too close to degenerate. Adjust the corners.");
-  }
 
   const sourceCanvas = document.createElement("canvas");
   sourceCanvas.width = sourceWidth;
@@ -24,9 +20,8 @@ export function warpImage(source: HTMLImageElement | HTMLCanvasElement, sourceQu
   const sourceContext = sourceCanvas.getContext("2d", { willReadFrequently: true });
   if (!sourceContext) throw new Error("Canvas 2D context unavailable");
   sourceContext.drawImage(source, 0, 0);
-  const sourcePixels = sourceContext.getImageData(0, 0, sourceCanvas.width, sourceCanvas.height);
+  const sourcePixels = sourceContext.getImageData(0, 0, sourceWidth, sourceHeight);
 
-  const destinationToSource = layout.destinationToSource;
   const destination = document.createElement("canvas");
   destination.width = destinationWidth;
   destination.height = destinationHeight;
@@ -34,28 +29,52 @@ export function warpImage(source: HTMLImageElement | HTMLCanvasElement, sourceQu
   if (!destinationContext) throw new Error("Canvas 2D context unavailable");
   const destinationPixels = destinationContext.createImageData(destinationWidth, destinationHeight);
 
-  for (let y = 0; y < destinationHeight; y++) {
-    for (let x = 0; x < destinationWidth; x++) {
-      const point = transformPoint(destinationToSource, { x, y });
-      const sx = point.x;
-      const sy = point.y;
-      const destinationOffset = (y * destinationWidth + x) * 4;
+  const h = layout.destinationToSource;
+  const h00 = h[0][0]!;
+  const h01 = h[0][1]!;
+  const h02 = h[0][2]!;
+  const h10 = h[1][0]!;
+  const h11 = h[1][1]!;
+  const h12 = h[1][2]!;
+  const h20 = h[2][0]!;
+  const h21 = h[2][1]!;
+  const h22 = h[2][2]!;
 
+  const sourceData = sourcePixels.data;
+  const destinationData = destinationPixels.data;
+  const sourceStride = sourceWidth * 4;
+
+  for (let y = 0; y < destinationHeight; y++) {
+    const row0y = h01 * y + h02;
+    const row1y = h11 * y + h12;
+    const row2y = h21 * y + h22;
+    const destinationRowOffset = y * destinationWidth * 4;
+
+    for (let x = 0; x < destinationWidth; x++) {
+      const denominator = h20 * x + row2y;
+      if (Math.abs(denominator) < 1e-12) continue;
+
+      const sx = (h00 * x + row0y) / denominator;
+      const sy = (h10 * x + row1y) / denominator;
       if (sx < 0 || sy < 0 || sx >= sourceWidth - 1 || sy >= sourceHeight - 1) continue;
 
       const x0 = Math.floor(sx);
       const y0 = Math.floor(sy);
-      const x1 = x0 + 1;
-      const y1 = y0 + 1;
       const tx = sx - x0;
       const ty = sy - y0;
+      const invTx = 1 - tx;
+      const invTy = 1 - ty;
+
+      const topLeft = (y0 * sourceWidth + x0) * 4;
+      const topRight = topLeft + 4;
+      const bottomLeft = topLeft + sourceStride;
+      const bottomRight = bottomLeft + 4;
+      const destinationOffset = destinationRowOffset + x * 4;
 
       for (let channel = 0; channel < 4; channel++) {
-        const top = sourcePixels.data[(y0 * sourceWidth + x0) * 4 + channel]! * (1 - tx)
-          + sourcePixels.data[(y0 * sourceWidth + x1) * 4 + channel]! * tx;
-        const bottom = sourcePixels.data[(y1 * sourceWidth + x0) * 4 + channel]! * (1 - tx)
-          + sourcePixels.data[(y1 * sourceWidth + x1) * 4 + channel]! * tx;
-        destinationPixels.data[destinationOffset + channel] = top * (1 - ty) + bottom * ty;
+        const top = sourceData[topLeft + channel]! * invTx + sourceData[topRight + channel]! * tx;
+        const bottom = sourceData[bottomLeft + channel]! * invTx + sourceData[bottomRight + channel]! * tx;
+        destinationData[destinationOffset + channel] = top * invTy + bottom * ty;
       }
     }
   }

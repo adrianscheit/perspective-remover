@@ -14,6 +14,8 @@ A local, full-screen browser editor that rectifies a quadrilateral in an image a
 
 Processing happens entirely in the browser. Source images are never uploaded.
 
+The output resolution follows the pixel size of the selected area without upscaling, capped at a 4096 px long side. The transformed canvas is scaled down automatically if it would exceed browser canvas limits.
+
 ## Requirements
 
 - [Bun](https://bun.sh/) 1.2 or newer
@@ -74,6 +76,7 @@ The `dist/` output can be hosted by any static web server.
 - `src/editor/hitTest.ts` — handle and edge hit testing
 - `src/editor/render.ts` — canvas rendering
 - `src/aspect-ratio.ts` — registered automatic and user-provided ratio strategies
+- `src/output-size.ts` — adaptive output size with a long-side cap
 - `src/geometry.ts` — homography and quadrilateral operations
 - `src/crop.ts` — largest-opaque-rectangle calculation
 - `src/warp.ts` — perspective sampling and canvas encoding

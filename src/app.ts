@@ -6,7 +6,8 @@ import {
   type AspectRatioStrategy,
 } from "./aspect-ratio";
 import { QuadEditor } from "./editor";
-import { isConvexQuad, outputSize, quadArea } from "./geometry";
+import { isConvexQuad, quadArea } from "./geometry";
+import { selectionOutputSize } from "./output-size";
 import type { Quad } from "./types";
 import { canvasToBlob, warpImage } from "./warp";
 
@@ -79,7 +80,7 @@ export class App {
     this.updateRatioControls();
     this.fileInput.addEventListener("change", () => void this.loadFile(this.fileInput));
     this.newFileInput.addEventListener("change", () => void this.loadFile(this.newFileInput));
-    this.required<HTMLButtonElement>(root, "applyButton").addEventListener("click", () => this.apply());
+    this.required<HTMLButtonElement>(root, "applyButton").addEventListener("click", () => void this.apply());
     this.required<HTMLButtonElement>(root, "exportButton").addEventListener("click", () => void this.export());
     this.setStage("file");
   }
@@ -148,7 +149,7 @@ export class App {
     return true;
   }
 
-  private apply(): void {
+  private async apply(): Promise<void> {
     if (this.transformApplied) {
       this.setStage("crop");
       return;
@@ -168,7 +169,9 @@ export class App {
         strategy,
         strategy === USER_PROVIDED_RATIO_STRATEGY ? Number(this.userRatioInput.value) : undefined,
       );
-      const size = outputSize(ratio, 1);
+      const size = selectionOutputSize(sourceQuad, ratio);
+      this.status.textContent = "Transforming…";
+      await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
       const result = warpImage(image, sourceQuad, size);
       this.resultCanvas.width = result.canvas.width;
       this.resultCanvas.height = result.canvas.height;

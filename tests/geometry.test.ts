@@ -6,7 +6,6 @@ import {
   isConvexQuad,
   moveCropEdge,
   moveQuadEdge,
-  outputSize,
   quadArea,
   resizeCrop,
   transformPoint,
@@ -213,24 +212,5 @@ describe("hatch under edge", () => {
     expect(hatchUnderEdge({ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 0, y: 0 }, 10, 8)).toEqual([]);
     expect(hatchUnderEdge({ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 0, y: 1 }, 0, 8)).toEqual([]);
     expect(hatchUnderEdge({ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 0, y: 1 }, 10, 0)).toEqual([]);
-  });
-});
-
-describe("output size", () => {
-  test("uses a 1600 pixel long side", () => {
-    expect(outputSize(1, 1)).toEqual({ width: 1600, height: 1600 });
-  });
-
-  test("preserves a wide ratio", () => {
-    expect(outputSize(16, 9)).toEqual({ width: 1600, height: 900 });
-  });
-
-  test("preserves a tall ratio", () => {
-    expect(outputSize(9, 16)).toEqual({ width: 900, height: 1600 });
-  });
-
-  test("rejects invalid ratios", () => {
-    expect(() => outputSize(0, 1)).toThrow();
-    expect(() => outputSize(1, Number.NaN)).toThrow();
   });
 });
