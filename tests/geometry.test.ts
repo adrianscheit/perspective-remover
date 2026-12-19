@@ -88,21 +88,15 @@ describe("editor interactions", () => {
   });
 
   test("crop corner keeps an axis-aligned rectangle", () => {
-    const crop = [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 1, y: 1 }, { x: 0, y: 1 }] as const;
-    const moved = resizeCrop(crop, 2, { x: 1.4, y: 1.3 }, -0.5, 1.5);
-    expect(moved[0]!.y).toBe(moved[1]!.y);
-    expect(moved[2]!.y).toBe(moved[3]!.y);
-    expect(moved[0]!.x).toBe(moved[3]!.x);
-    expect(moved[1]!.x).toBe(moved[2]!.x);
+    const crop = { left: 0, top: 0, right: 1, bottom: 1 };
+    const moved = resizeCrop(crop, 2, { x: 1.4, y: 1.3 });
+    expect(moved).toEqual({ left: 0, top: 0, right: 1, bottom: 1 });
   });
 
   test("crop edge stays inside image bounds and moves only its two endpoints", () => {
-    const crop = [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 1, y: 1 }, { x: 0, y: 1 }] as const;
+    const crop = { left: 0, top: 0, right: 1, bottom: 1 };
     const moved = moveCropEdge(crop, 0, -0.2);
-    expect(moved[0]!.y).toBe(0);
-    expect(moved[1]!.y).toBe(0);
-    expect(moved[2]).toEqual(crop[2]);
-    expect(moved[3]).toEqual(crop[3]);
+    expect(moved).toEqual({ left: 0, top: 0, right: 1, bottom: 1 });
   });
 
   test("homography translation shifts by the requested bounds", () => {

@@ -1,4 +1,4 @@
-import type { Point, Quad, RectSize } from "./types";
+import type { Bounds, Point, Quad, RectSize } from "./types";
 
 export type Homography = readonly [readonly number[], readonly number[], readonly number[]];
 
@@ -117,71 +117,51 @@ export function moveQuadEdge(quad: Quad, edge: number, dx: number, dy: number): 
   return points as unknown as Quad;
 }
 
-export function resizeCrop(
-  crop: Quad,
-  corner: number,
-  point: Point,
-  minLimit: number,
-  maxLimit: number,
-  bounds?: { left: number; top: number; right: number; bottom: number },
-): Quad {
-  const left = Math.min(...crop.map((item) => item.x));
-  const right = Math.max(...crop.map((item) => item.x));
-  const top = Math.min(...crop.map((item) => item.y));
-  const bottom = Math.max(...crop.map((item) => item.y));
-  const x = bounds
-    ? Math.min(bounds.right, Math.max(bounds.left, point.x))
-    : Math.min(maxLimit, Math.max(minLimit, point.x));
-  const y = bounds
-    ? Math.min(bounds.bottom, Math.max(bounds.top, point.y))
-    : Math.min(maxLimit, Math.max(minLimit, point.y));
-
-  if (corner === 0) {
-    const moved = { x: Math.min(x, right), y: Math.min(y, bottom) };
-    return [moved, { x: right, y: moved.y }, { x: right, y: bottom }, { x: moved.x, y: bottom }] as unknown as Quad;
-  }
-  if (corner === 1) {
-    const moved = { x: Math.max(x, left), y: Math.min(y, bottom) };
-    return [{ x: left, y: moved.y }, moved, { x: moved.x, y: bottom }, { x: left, y: bottom }] as unknown as Quad;
-  }
-  if (corner === 2) {
-    const moved = { x: Math.max(x, left), y: Math.max(y, top) };
-    return [{ x: left, y: top }, { x: moved.x, y: top }, moved, { x: left, y: moved.y }] as unknown as Quad;
-  }
-  const moved = { x: Math.min(x, right), y: Math.max(y, top) };
-  return [{ x: moved.x, y: top }, { x: right, y: top }, { x: right, y: moved.y }, moved] as unknown as Quad;
+export function boundsCorners(bounds: Bounds): Quad {
+  return [
+    { x: bounds.left, y: bounds.top },
+    { x: bounds.right, y: bounds.top },
+    { x: bounds.right, y: bounds.bottom },
+    { x: bounds.left, y: bounds.bottom },
+  ];
 }
 
+/** Resizes an axis-aligned crop rectangle by dragging one corner. */
+export function resizeCrop(
+  crop: Bounds,
+  corner: number,
+  point: Point,
+): Bounds {
+  const x = Math.min(1, Math.max(0, point.x));
+  const y = Math.min(1, Math.max(0, point.y));
+  if (corner === 0) {
+    return { left: Math.min(x, crop.right), top: Math.min(y, crop.bottom), right: crop.right, bottom: crop.bottom };
+  }
+  if (corner === 1) {
+    return { left: crop.left, top: Math.min(y, crop.bottom), right: Math.max(x, crop.left), bottom: crop.bottom };
+  }
+  if (corner === 2) {
+    return { left: crop.left, top: crop.top, right: Math.max(x, crop.left), bottom: Math.max(y, crop.top) };
+  }
+  return { left: Math.min(x, crop.right), top: crop.top, right: crop.right, bottom: Math.max(y, crop.top) };
+}
+
+/** Moves one edge of an axis-aligned crop rectangle by an offset in normalized space. */
 export function moveCropEdge(
-  crop: Quad,
+  crop: Bounds,
   edge: number,
   offset: number,
-  bounds?: { left: number; top: number; right: number; bottom: number },
-): Quad {
-  const points = crop.map((item) => ({ ...item })) as Point[];
-  const left = Math.min(...points.map((item) => item.x));
-  const right = Math.max(...points.map((item) => item.x));
-  const top = Math.min(...points.map((item) => item.y));
-  const bottom = Math.max(...points.map((item) => item.y));
-  const minLeft = bounds?.left ?? 0;
-  const minTop = bounds?.top ?? 0;
-  const maxRight = bounds?.right ?? 1;
-  const maxBottom = bounds?.bottom ?? 1;
-
+): Bounds {
   if (edge === 0) {
-    const y = Math.min(bottom, Math.max(minTop, top + offset));
-    points[0] = { x: left, y }; points[1] = { x: right, y };
-  } else if (edge === 1) {
-    const x = Math.max(left, Math.min(maxRight, right + offset));
-    points[1] = { x, y: top }; points[2] = { x, y: bottom };
-  } else if (edge === 2) {
-    const y = Math.max(top, Math.min(maxBottom, bottom + offset));
-    points[2] = { x: right, y }; points[3] = { x: left, y };
-  } else {
-    const x = Math.min(right, Math.max(minLeft, left + offset));
-    points[0] = { x, y: top }; points[3] = { x, y: bottom };
+    return { ...crop, top: Math.min(crop.bottom, Math.max(0, crop.top + offset)) };
   }
-  return points as unknown as Quad;
+  if (edge === 1) {
+    return { ...crop, right: Math.max(crop.left, Math.min(1, crop.right + offset)) };
+  }
+  if (edge === 2) {
+    return { ...crop, bottom: Math.max(crop.top, Math.min(1, crop.bottom + offset)) };
+  }
+  return { ...crop, left: Math.min(crop.right, Math.max(0, crop.left + offset)) };
 }
 
 export function quadBounds(quad: Quad): { minX: number; minY: number; maxX: number; maxY: number } {

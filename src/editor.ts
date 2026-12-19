@@ -1,14 +1,8 @@
 import { drawEditor } from "./editor/render";
 import { InteractionController, type InteractionHooks } from "./editor/interactions";
+import { boundsCorners } from "./geometry";
 import { Viewport } from "./editor/viewport";
-import type { Quad } from "./types";
-
-const FULL_CROP: Quad = [
-  { x: 0, y: 0 },
-  { x: 1, y: 0 },
-  { x: 1, y: 1 },
-  { x: 0, y: 1 },
-];
+import type { Bounds, Quad } from "./types";
 
 export interface ZoomChange {
   readonly relative: number;
@@ -32,9 +26,8 @@ export class QuadEditor {
   private readonly viewport = new Viewport();
   private applied = false;
   private normalized: Quad;
-  private crop: Quad = FULL_CROP;
+  private crop: Bounds = { left: 0, top: 0, right: 1, bottom: 1 };
   private stage: EditorStage = "points";
-  private transformedImageBounds = { left: 0, top: 0, right: 1, bottom: 1 };
 
   constructor(
     canvas: HTMLCanvasElement,
@@ -58,8 +51,6 @@ export class QuadEditor {
     this.image = image;
     this.preview = image;
     this.applied = false;
-    this.crop = FULL_CROP;
-    this.transformedImageBounds = { left: 0, top: 0, right: 1, bottom: 1 };
     this.viewport.reset();
     this.resize({ width: image.naturalWidth, height: image.naturalHeight });
   }
@@ -67,12 +58,21 @@ export class QuadEditor {
   setAppliedPreview(canvas: HTMLCanvasElement, selectedQuad: Quad): void {
     this.preview = canvas;
     this.applied = true;
-    this.normalized = selectedQuad.map((point) => ({
-      x: point.x / canvas.width,
-      y: point.y / canvas.height,
+    // selectedQuad is already in the output canvas coordinate space (0 to width/height).
+    // Normalize to 0-1 for internal representation.
+    const xs = selectedQuad.map((point) => point.x / canvas.width);
+    const ys = selectedQuad.map((point) => point.y / canvas.height);
+    this.normalized = xs.map((x, index) => ({
+      x,
+      y: ys[index]!,
     })) as unknown as Quad;
-    this.transformedImageBounds = { left: 0, top: 0, right: 1, bottom: 1 };
-    this.crop = FULL_CROP;
+    // The crop starts as the transformed selection (the full warped content).
+    this.crop = {
+      left: Math.min(...xs),
+      top: Math.min(...ys),
+      right: Math.max(...xs),
+      bottom: Math.max(...ys),
+    };
     this.viewport.reset();
     this.resize({ width: canvas.width, height: canvas.height });
   }
@@ -126,13 +126,12 @@ export class QuadEditor {
         ? this.normalized.map((p) => this.viewport.toScreen(p))
         : [],
       cropDisplay: () => this.stage === "crop" && this.applied
-        ? this.crop.map((p) => this.viewport.toScreen(p))
+        ? boundsCorners(this.crop).map((p) => this.viewport.toScreen(p))
         : null,
       setQuad: (quad) => { this.normalized = quad; this.draw(); },
       setCrop: (crop) => { this.crop = crop; this.draw(); },
       viewport: () => this.viewport,
       hasPreview: () => this.preview !== null,
-      cropBounds: () => this.transformedImageBounds,
       viewChanged: () => { this.draw(); this.emitZoom(); },
       notifyChange: () => this.onChange(),
     };
@@ -154,9 +153,7 @@ export class QuadEditor {
   }
 
   getCropBounds(): { left: number; top: number; right: number; bottom: number } {
-    const xs = this.crop.map((p) => p.x);
-    const ys = this.crop.map((p) => p.y);
-    return { left: Math.min(...xs), top: Math.min(...ys), right: Math.max(...xs), bottom: Math.max(...ys) };
+    return { ...this.crop };
   }
 
   draw(): void {
@@ -181,20 +178,8 @@ export class QuadEditor {
     this.draw();
   }
 
-  setCrop(quad: Quad): void {
-    const bounds = this.transformedImageBounds;
-    const xs = quad.map((point) => Math.min(bounds.right, Math.max(bounds.left, point.x)));
-    const ys = quad.map((point) => Math.min(bounds.bottom, Math.max(bounds.top, point.y)));
-    this.crop = [
-      { x: Math.min(...xs), y: Math.min(...ys) },
-      { x: Math.max(...xs), y: Math.min(...ys) },
-      { x: Math.max(...xs), y: Math.max(...ys) },
-      { x: Math.min(...xs), y: Math.max(...ys) },
-    ];
+  setCrop(crop: Bounds): void {
+    this.crop = crop;
     this.draw();
-  }
-
-  getTransformedImageBounds(): { left: number; top: number; right: number; bottom: number } {
-    return { ...this.transformedImageBounds };
   }
 }

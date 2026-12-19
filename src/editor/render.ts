@@ -1,12 +1,13 @@
-import type { Point, Quad } from "../types";
+import type { Point, Quad, Bounds } from "../types";
 import type { EditorStage } from "../editor";
 import type { Viewport } from "./viewport";
+import { boundsCorners } from "../geometry";
 
 export interface EditorScene {
   readonly preview: CanvasImageSource;
   readonly viewportState: Viewport;
   readonly quad: Quad;
-  readonly crop: Quad;
+  readonly crop: Bounds;
   readonly applied: boolean;
   readonly activeHandle: number;
   readonly activeCropHandle: number;
@@ -41,7 +42,7 @@ export function drawEditor(context: CanvasRenderingContext2D, scene: EditorScene
   }
 
   if (scene.stage === "crop" && scene.applied) {
-    const cropDisplay = scene.crop.map((point) => scene.viewportState.toScreen(point));
+    const cropDisplay = boundsCorners(scene.crop).map((point) => scene.viewportState.toScreen(point));
     context.beginPath();
     context.moveTo(cropDisplay[0]!.x, cropDisplay[0]!.y);
     for (let i = 1; i < 4; i++) context.lineTo(cropDisplay[i]!.x, cropDisplay[i]!.y);

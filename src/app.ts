@@ -5,7 +5,6 @@ import {
   USER_PROVIDED_RATIO_STRATEGY,
   type AspectRatioStrategy,
 } from "./aspect-ratio";
-import { largestOpaqueRect } from "./crop";
 import { QuadEditor } from "./editor";
 import { isConvexQuad, outputSize, quadArea } from "./geometry";
 import type { Quad } from "./types";
@@ -180,7 +179,6 @@ export class App {
       this.resultCanvas.dataset.ready = "true";
       this.transformApplied = true;
       this.editor.setAppliedPreview(this.resultCanvas, result.selectedQuad);
-      this.setLargestAlphaCrop();
       this.setStage("crop");
       this.status.textContent = `Transform applied · ${result.canvas.width} × ${result.canvas.height}px`;
     } catch (error) {
@@ -258,31 +256,5 @@ export class App {
         ? "2. Four corners"
         : "3. Crop and export";
     this.editor.setStage(stage === "crop" ? "crop" : "points");
-  }
-
-  private setLargestAlphaCrop(): void {
-    const width = this.resultCanvas.width;
-    const height = this.resultCanvas.height;
-    if (width < 1 || height < 1) return;
-
-    const context = this.resultCanvas.getContext("2d", { willReadFrequently: true });
-    if (!context) return;
-
-    const pixels = context.getImageData(0, 0, width, height).data;
-    const normalizedBounds = this.editor.getTransformedImageBounds();
-    const bounds = {
-      left: normalizedBounds.left * width,
-      top: normalizedBounds.top * height,
-      right: normalizedBounds.right * width,
-      bottom: normalizedBounds.bottom * height,
-    };
-    const best = largestOpaqueRect(pixels, width, height, bounds);
-
-    this.editor.setCrop([
-      { x: best.left / width, y: best.top / height },
-      { x: best.right / width, y: best.top / height },
-      { x: best.right / width, y: best.bottom / height },
-      { x: best.left / width, y: best.bottom / height },
-    ]);
   }
 }

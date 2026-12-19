@@ -1,19 +1,18 @@
 import { moveCropEdge, moveQuadEdge, resizeCrop } from "../geometry";
-import type { Point, Quad, ViewTransform } from "../types";
+import type { Point, Quad, Bounds, ViewTransform } from "../types";
 import { hitTest, NONE } from "./hitTest";
 import { clampNormalized, Viewport } from "./viewport";
 
 /** Everything the controller needs from the editor, without depending on the editor class. */
 export interface InteractionHooks {
   quad(): Quad;
-  crop(): Quad;
+  crop(): Bounds;
   quadDisplay(): Point[];
   cropDisplay(): Point[] | null;
   setQuad(quad: Quad): void;
-  setCrop(crop: Quad): void;
+  setCrop(crop: Bounds): void;
   viewport(): Viewport;
   hasPreview(): boolean;
-  cropBounds(): { left: number; top: number; right: number; bottom: number };
   viewChanged(): void;
   notifyChange(): void;
 }
@@ -22,7 +21,7 @@ type Drag =
   | { readonly kind: "quad-handle"; readonly index: number }
   | { readonly kind: "crop-handle"; readonly index: number }
   | { readonly kind: "quad-edge"; readonly index: number; readonly start: Point; readonly origin: Quad }
-  | { readonly kind: "crop-edge"; readonly index: number; readonly start: Point; readonly origin: Quad }
+  | { readonly kind: "crop-edge"; readonly index: number; readonly start: Point; readonly origin: Bounds }
   | { readonly kind: "pan"; readonly start: Point; readonly origin: ViewTransform };
 
 interface Pinch {
@@ -153,7 +152,7 @@ export class InteractionController {
       case "crop-edge": {
         const d = this.screenDelta(point, this.drag.start);
         const off = this.drag.index === 0 || this.drag.index === 2 ? d.y : d.x;
-        this.hooks.setCrop(moveCropEdge(this.drag.origin, this.drag.index, off, this.hooks.cropBounds()));
+        this.hooks.setCrop(moveCropEdge(this.drag.origin, this.drag.index, off));
         break;
       }
       case "pan":
@@ -263,8 +262,7 @@ export class InteractionController {
 
   private moveCropHandle(point: Point, index: number): void {
     const n = this.hooks.viewport().toNormalized(point);
-    const bounds = this.hooks.cropBounds();
-    this.hooks.setCrop(resizeCrop(this.hooks.crop(), index, n, bounds.left, bounds.right, bounds));
+    this.hooks.setCrop(resizeCrop(this.hooks.crop(), index, n));
   }
 }
 
