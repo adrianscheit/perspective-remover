@@ -1,7 +1,10 @@
 import type { Point, Quad, Bounds } from "../types";
 import type { EditorStage } from "../editor";
 import type { Viewport } from "./viewport";
-import { boundsCorners } from "../geometry";
+import { boundsCorners, hatchUnderEdge } from "../geometry";
+
+const BOTTOM_HATCH_DEPTH = 12;
+const BOTTOM_HATCH_SPACING = 8;
 
 export interface EditorScene {
   readonly preview: CanvasImageSource;
@@ -28,8 +31,12 @@ export function drawEditor(context: CanvasRenderingContext2D, scene: EditorScene
 
   if (scene.stage === "points") {
     const display = scene.quad.map((point) => scene.viewportState.toScreen(point));
+    const center = {
+      x: (display[0]!.x + display[1]!.x + display[2]!.x + display[3]!.x) / 4,
+      y: (display[0]!.y + display[1]!.y + display[2]!.y + display[3]!.y) / 4,
+    };
     drawQuadOutline(context, display);
-    drawBottomArrow(context, display[2]!, display[3]!);
+    drawBottomIndicator(context, display[2]!, display[3]!, center);
     display.forEach((point, index) => {
       context.beginPath();
       context.arc(point.x, point.y, 5.5, 0, Math.PI * 2);
@@ -78,28 +85,44 @@ function drawQuadOutline(context: CanvasRenderingContext2D, display: readonly Po
   context.stroke();
 }
 
-function drawBottomArrow(context: CanvasRenderingContext2D, start: Point, end: Point): void {
-  const mid = { x: (start.x + end.x) / 2, y: (start.y + end.y) / 2 };
+function drawBottomIndicator(
+  context: CanvasRenderingContext2D,
+  start: Point,
+  end: Point,
+  center: Point,
+): void {
   const dx = end.x - start.x;
   const dy = end.y - start.y;
   const length = Math.hypot(dx, dy);
-  if (length <= 24) return;
+  if (length <= 16) return;
+
   const ux = dx / length;
   const uy = dy / length;
-  const arrowLength = Math.min(28, length * 0.18);
-  const left = { x: mid.x - ux * arrowLength, y: mid.y - uy * arrowLength };
-  const right = { x: mid.x + ux * arrowLength, y: mid.y + uy * arrowLength };
+  // Normal pointing away from the quad interior so the hatch sits under the edge.
+  let nx = -uy;
+  let ny = ux;
+  const midX = (start.x + end.x) / 2;
+  const midY = (start.y + end.y) / 2;
+  if (nx * (midX - center.x) + ny * (midY - center.y) < 0) {
+    nx = -nx;
+    ny = -ny;
+  }
+
+  const segments = hatchUnderEdge(
+    start,
+    end,
+    { x: nx, y: ny },
+    BOTTOM_HATCH_DEPTH,
+    BOTTOM_HATCH_SPACING,
+  );
+  if (segments.length === 0) return;
 
   context.beginPath();
-  context.moveTo(left.x, left.y);
-  context.lineTo(right.x, right.y);
-  context.moveTo(left.x + ux * 7 - uy * 4, left.y + uy * 7 + ux * 4);
-  context.lineTo(left.x, left.y);
-  context.lineTo(left.x + ux * 7 + uy * 4, left.y + uy * 7 - ux * 4);
-  context.moveTo(right.x - ux * 7 - uy * 4, right.y - uy * 7 + ux * 4);
-  context.lineTo(right.x, right.y);
-  context.moveTo(right.x - ux * 7 + uy * 4, right.y - uy * 7 - ux * 4);
-  context.strokeStyle = "#ffd56a";
-  context.lineWidth = 1.5;
+  for (const [from, to] of segments) {
+    context.moveTo(from.x, from.y);
+    context.lineTo(to.x, to.y);
+  }
+  context.strokeStyle = "rgba(255, 213, 106, 0.45)";
+  context.lineWidth = 1;
   context.stroke();
 }

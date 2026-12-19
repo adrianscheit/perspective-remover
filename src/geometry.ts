@@ -164,6 +164,62 @@ export function moveCropEdge(
   return { ...crop, left: Math.min(crop.right, Math.max(0, crop.left + offset)) };
 }
 
+/**
+ * Returns segments that hatch a band below an edge with 45° lines.
+ * The band spans `start`..`end` and extends from the edge along `normal` by `depth`.
+ * `normal` should point away from the quad interior so the hatch sits under the edge.
+ * Lines are spaced by `spacing` (perpendicular distance between neighbors).
+ */
+export function hatchUnderEdge(
+  start: Point,
+  end: Point,
+  normal: Point,
+  depth: number,
+  spacing: number,
+): ReadonlyArray<readonly [Point, Point]> {
+  const dx = end.x - start.x;
+  const dy = end.y - start.y;
+  const length = Math.hypot(dx, dy);
+  const normalLength = Math.hypot(normal.x, normal.y);
+  if (length < 1e-9 || normalLength < 1e-9 || depth <= 0 || spacing <= 0) return [];
+
+  const ux = dx / length;
+  const uy = dy / length;
+  const vx = normal.x / normalLength;
+  const vy = normal.y / normalLength;
+
+  const toPoint = (s: number, t: number): Point => ({
+    x: start.x + ux * s + vx * t,
+    y: start.y + uy * s + vy * t,
+  });
+
+  // Lines at 45° to the edge follow s - t = const, so perpendicular spacing is deltaC / sqrt(2).
+  const step = spacing * Math.SQRT2;
+  const eps = 1e-9;
+  const segments: Array<readonly [Point, Point]> = [];
+
+  for (let c = -depth + step / 2; c < length; c += step) {
+    const hits: Array<{ s: number; t: number }> = [];
+    const addHit = (s: number, t: number) => {
+      if (s < -eps || s > length + eps || t < -eps || t > depth + eps) return;
+      if (hits.some((hit) => Math.hypot(hit.s - s, hit.t - t) < 1e-6)) return;
+      hits.push({ s, t });
+    };
+    addHit(c, 0); // base edge
+    addHit(c + depth, depth); // outer edge of the band
+    addHit(0, -c); // left side of the band
+    addHit(length, length - c); // right side of the band
+    if (hits.length !== 2) continue;
+
+    const first = toPoint(hits[0]!.s, hits[0]!.t);
+    const second = toPoint(hits[1]!.s, hits[1]!.t);
+    if (Math.hypot(second.x - first.x, second.y - first.y) < 1e-6) continue;
+    segments.push([first, second]);
+  }
+
+  return segments;
+}
+
 export function quadBounds(quad: Quad): { minX: number; minY: number; maxX: number; maxY: number } {
   const xs = quad.map((point) => point.x);
   const ys = quad.map((point) => point.y);
