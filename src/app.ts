@@ -26,7 +26,6 @@ export class App {
   private readonly userRatioControls: HTMLElement;
   private readonly fileInput: HTMLInputElement;
   private readonly formatSelect: HTMLSelectElement;
-  private originalFileName = "image";
   private readonly zoomLevelButton: HTMLButtonElement;
   private readonly zoomInButton: HTMLButtonElement;
   private readonly zoomOutButton: HTMLButtonElement;
@@ -38,6 +37,7 @@ export class App {
   private readonly newFileButton: HTMLElement;
   private readonly newFileInput: HTMLInputElement;
   private transformApplied = false;
+  private originalFileName = "image";
 
   constructor(
     root: HTMLElement,
@@ -178,7 +178,7 @@ export class App {
       context.drawImage(result.canvas, 0, 0);
       this.resultCanvas.dataset.ready = "true";
       this.transformApplied = true;
-      this.editor.setAppliedPreview(this.resultCanvas, result.selectedQuad);
+      this.editor.setAppliedPreview(this.resultCanvas, result.imageQuad);
       this.setStage("crop");
       this.status.textContent = `Transform applied · ${result.canvas.width} × ${result.canvas.height}px`;
     } catch (error) {

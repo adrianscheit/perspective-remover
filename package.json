@@ -9,14 +9,14 @@
     "test": "bun test tests",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
+    "test:e2e:install": "bunx playwright install firefox",
+    "test:e2e:ui:install": "bunx playwright install chromium",
     "test:watch": "bun test tests --watch",
-    "serve": "bun run scripts/preview.ts",
     "preview": "bun run scripts/preview.ts",
-    "clean": "rm -rf dist test-results",
-    "lint": "bun run check"
+    "clean": "rm -rf dist test-results"
   },
   "devDependencies": {
-    "@playwright/test": "^1.66.1",
+    "@playwright/test": "latest",
     "@types/bun": "latest",
     "typescript": "latest"
   }

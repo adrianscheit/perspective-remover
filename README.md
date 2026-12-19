@@ -61,8 +61,7 @@ The maximum relative zoom is 16×.
 | `bun run check` | Run strict TypeScript checking |
 | `bun run lint` | Run linting (TypeScript check) |
 | `bun run build` | Create a static build in `dist/` |
-| `bun run clean` | Remove `dist/` and `test-results/` directories |
-| `bun run serve` / `bun run preview` | Serve the existing `dist/` build |
+| `bun run preview` | Serve the existing `dist/` build |
 
 The `dist/` output can be hosted by any static web server.
 
@@ -78,6 +77,7 @@ The `dist/` output can be hosted by any static web server.
 - `src/geometry.ts` — homography and quadrilateral operations
 - `src/crop.ts` — largest-opaque-rectangle calculation
 - `src/warp.ts` — perspective sampling and canvas encoding
+- `src/warp-layout.ts` — pure warp layout: output canvas size, transformed photo outline
 - `src/types.ts` — shared geometry types
-- `tests/` — independent unit tests for geometry, viewport, hit testing, crop, and output sizing
+- `tests/` — independent unit tests
 - `e2e/` — Playwright workflows for transforming, cropping, and exporting images

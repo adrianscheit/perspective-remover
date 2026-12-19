@@ -1,21 +1,22 @@
-import { homographyFromPoints, invert3x3, translateHomography, transformPoint } from "./geometry";
-import type { Point, Quad, RectSize } from "./types";
+import { transformPoint } from "./geometry";
+import type { Quad, RectSize } from "./types";
+import { computeWarpLayout } from "./warp-layout";
 
 export interface WarpResult {
   readonly canvas: HTMLCanvasElement;
-  readonly selectedQuad: Quad;
+  readonly imageQuad: Quad;
 }
 
 export function warpImage(source: HTMLImageElement | HTMLCanvasElement, sourceQuad: Quad, size: RectSize): WarpResult {
   const sourceWidth = source instanceof HTMLCanvasElement ? source.width : source.naturalWidth;
   const sourceHeight = source instanceof HTMLCanvasElement ? source.height : source.naturalHeight;
 
-  const destinationQuad: Quad = [
-    { x: 0, y: 0 },
-    { x: size.width, y: 0 },
-    { x: size.width, y: size.height },
-    { x: 0, y: size.height },
-  ];
+  const layout = computeWarpLayout(sourceQuad, { width: sourceWidth, height: sourceHeight }, size);
+  const destinationWidth = layout.canvasSize.width;
+  const destinationHeight = layout.canvasSize.height;
+  if (destinationWidth > 16000 || destinationHeight > 16000) {
+    throw new Error("The selected area is too close to degenerate. Adjust the corners.");
+  }
 
   const sourceCanvas = document.createElement("canvas");
   sourceCanvas.width = sourceWidth;
@@ -25,27 +26,7 @@ export function warpImage(source: HTMLImageElement | HTMLCanvasElement, sourceQu
   sourceContext.drawImage(source, 0, 0);
   const sourcePixels = sourceContext.getImageData(0, 0, sourceCanvas.width, sourceCanvas.height);
 
-  const sourceToDestination = homographyFromPoints(sourceQuad, destinationQuad);
-  const sourceBounds: readonly Point[] = [
-    { x: 0, y: 0 },
-    { x: sourceWidth, y: 0 },
-    { x: sourceWidth, y: sourceHeight },
-    { x: 0, y: sourceHeight },
-  ];
-  const transformedBounds = sourceBounds.map((point) => transformPoint(sourceToDestination, point));
-  const minX = Math.min(...transformedBounds.map((point) => point.x));
-  const minY = Math.min(...transformedBounds.map((point) => point.y));
-  const maxX = Math.max(...transformedBounds.map((point) => point.x));
-  const maxY = Math.max(...transformedBounds.map((point) => point.y));
-
-  const destinationWidth = Math.max(1, Math.ceil(maxX - minX));
-  const destinationHeight = Math.max(1, Math.ceil(maxY - minY));
-  if (destinationWidth > 16000 || destinationHeight > 16000) {
-    throw new Error("The selected area is too close to degenerate. Adjust the corners.");
-  }
-
-  const shiftedSourceToDestination = translateHomography(sourceToDestination, minX, minY);
-  const destinationToSource = invert3x3(shiftedSourceToDestination);
+  const destinationToSource = layout.destinationToSource;
   const destination = document.createElement("canvas");
   destination.width = destinationWidth;
   destination.height = destinationHeight;
@@ -80,12 +61,8 @@ export function warpImage(source: HTMLImageElement | HTMLCanvasElement, sourceQu
   }
 
   destinationContext.putImageData(destinationPixels, 0, 0);
-  const shiftedSelectedQuad: Quad = destinationQuad.map((point) => ({
-    x: point.x - minX,
-    y: point.y - minY,
-  })) as unknown as Quad;
 
-  return { canvas: destination, selectedQuad: shiftedSelectedQuad };
+  return { canvas: destination, imageQuad: layout.imageQuad };
 }
 
 export function canvasToBlob(canvas: HTMLCanvasElement, format: "png" | "jpeg" = "png"): Promise<Blob> {

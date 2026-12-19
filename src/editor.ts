@@ -55,23 +55,21 @@ export class QuadEditor {
     this.resize({ width: image.naturalWidth, height: image.naturalHeight });
   }
 
-  setAppliedPreview(canvas: HTMLCanvasElement, selectedQuad: Quad): void {
+  setAppliedPreview(canvas: HTMLCanvasElement, imageQuad: Quad): void {
     this.preview = canvas;
     this.applied = true;
-    // selectedQuad is already in the output canvas coordinate space (0 to width/height).
     // Normalize to 0-1 for internal representation.
-    const xs = selectedQuad.map((point) => point.x / canvas.width);
-    const ys = selectedQuad.map((point) => point.y / canvas.height);
-    this.normalized = xs.map((x, index) => ({
-      x,
-      y: ys[index]!,
+    const normalize = (quad: Quad): Quad => quad.map((point) => ({
+      x: point.x / canvas.width,
+      y: point.y / canvas.height,
     })) as unknown as Quad;
-    // The crop starts as the transformed selection (the full warped content).
+    // The crop starts inside the transformed photo (imageQuad min/max)
+    const normalizedImageQuad = normalize(imageQuad);
     this.crop = {
-      left: Math.min(...xs),
-      top: Math.min(...ys),
-      right: Math.max(...xs),
-      bottom: Math.max(...ys),
+      top: Math.max(normalizedImageQuad[0].y, normalizedImageQuad[1].y),
+      right: Math.min(normalizedImageQuad[1].x, normalizedImageQuad[2].x),
+      bottom: Math.min(normalizedImageQuad[2].y, normalizedImageQuad[3].y),
+      left: Math.max(normalizedImageQuad[0].x, normalizedImageQuad[3].x),
     };
     this.viewport.reset();
     this.resize({ width: canvas.width, height: canvas.height });
