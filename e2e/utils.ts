@@ -103,22 +103,28 @@ export async function samplePngPixels(
 ): Promise<Record<string, number[]>> {
   return page.evaluate(async ({ base64, samples }) => {
     const image = new Image();
-    image.src = `data:image/png;base64,${base64}`;
-    await image.decode();
-    const canvas = document.createElement("canvas");
-    canvas.width = image.naturalWidth;
-    canvas.height = image.naturalHeight;
-    const context = canvas.getContext("2d");
-    if (!context) throw new Error("Canvas 2D context unavailable");
-    context.drawImage(image, 0, 0);
-    const result: Record<string, number[]> = {};
-    for (const sample of samples) {
-      if (sample.x < 0 || sample.y < 0 || sample.x >= image.naturalWidth || sample.y >= image.naturalHeight) {
-        throw new Error(`Sample point ${sample.name} is outside the exported image`);
+    const bytes = Uint8Array.from(atob(base64), (character) => character.charCodeAt(0));
+    const url = URL.createObjectURL(new Blob([bytes], { type: "image/png" }));
+    image.src = url;
+    try {
+      await image.decode();
+      const canvas = document.createElement("canvas");
+      canvas.width = image.naturalWidth;
+      canvas.height = image.naturalHeight;
+      const context = canvas.getContext("2d");
+      if (!context) throw new Error("Canvas 2D context unavailable");
+      context.drawImage(image, 0, 0);
+      const result: Record<string, number[]> = {};
+      for (const sample of samples) {
+        if (sample.x < 0 || sample.y < 0 || sample.x >= image.naturalWidth || sample.y >= image.naturalHeight) {
+          throw new Error(`Sample point ${sample.name} is outside the exported image`);
+        }
+        result[sample.name] = Array.from(context.getImageData(sample.x, sample.y, 1, 1).data);
       }
-      result[sample.name] = Array.from(context.getImageData(sample.x, sample.y, 1, 1).data);
+      return result;
+    } finally {
+      URL.revokeObjectURL(url);
     }
-    return result;
   }, { base64: png.toString("base64"), samples: points });
 }
 

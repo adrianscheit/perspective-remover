@@ -41,13 +41,16 @@ const DISABLED_PERMISSIONS_POLICY_FEATURES = [
 
 export const PERMISSIONS_POLICY = DISABLED_PERMISSIONS_POLICY_FEATURES.map((feature) => `${feature}=()`).join(", ");
 
-export function contentSecurityPolicy(options: SecurityHeaderOptions = {}): string {
-  const imageSources = options.allowDataImages === false ? "'self' blob:" : "'self' blob: data:";
+function imageSources(options: SecurityHeaderOptions): string {
+  return options.allowDataImages === true ? "'self' blob: data:" : "'self' blob:";
+}
+
+function baseDirectives(options: SecurityHeaderOptions): string[] {
   return [
     "default-src 'none'",
     "script-src 'self'",
     "style-src 'self'",
-    `img-src ${imageSources}`,
+    `img-src ${imageSources(options)}`,
     "connect-src 'none'",
     "media-src 'none'",
     "font-src 'none'",
@@ -58,8 +61,20 @@ export function contentSecurityPolicy(options: SecurityHeaderOptions = {}): stri
     "manifest-src 'none'",
     "base-uri 'none'",
     "form-action 'none'",
-    "frame-ancestors 'none'",
-  ].join("; ");
+  ];
+}
+
+/**
+ * Policy used by the <meta> tag in index.html. `frame-ancestors` only works as a
+ * response header, so it is omitted here to keep the meta policy identical to
+ * the header policy minus that directive.
+ */
+export function metaContentSecurityPolicy(options: SecurityHeaderOptions = {}): string {
+  return baseDirectives(options).join("; ");
+}
+
+export function contentSecurityPolicy(options: SecurityHeaderOptions = {}): string {
+  return [...baseDirectives(options), "frame-ancestors 'none'"].join("; ");
 }
 
 export function securityHeaders(options: SecurityHeaderOptions = {}): Record<string, string> {

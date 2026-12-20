@@ -1,6 +1,8 @@
 import { describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
 import {
   contentSecurityPolicy,
+  metaContentSecurityPolicy,
   PERMISSIONS_POLICY,
   requestUsesHttps,
   securityHeaders,
@@ -20,14 +22,15 @@ describe("contentSecurityPolicy", () => {
     expect(csp).not.toContain("unsafe-eval");
   });
 
-  test("allows blob and data images by default", () => {
-    expect(contentSecurityPolicy()).toContain("img-src 'self' blob: data:");
-  });
-
-  test("drops data images when disabled", () => {
-    const csp = contentSecurityPolicy({ allowDataImages: false });
+  test("allows only blob images by default", () => {
+    const csp = contentSecurityPolicy();
     expect(csp).toContain("img-src 'self' blob:");
     expect(csp).not.toContain("data:");
+  });
+
+  test("adds data images only when explicitly enabled", () => {
+    const csp = contentSecurityPolicy({ allowDataImages: true });
+    expect(csp).toContain("img-src 'self' blob: data:");
   });
 
   test("blocks network, media, frames, workers and forms", () => {
@@ -47,6 +50,20 @@ describe("contentSecurityPolicy", () => {
     ]) {
       expect(csp).toContain(directive);
     }
+  });
+});
+
+describe("metaContentSecurityPolicy", () => {
+  test("matches the header policy without the header-only frame-ancestors directive", () => {
+    const meta = metaContentSecurityPolicy();
+    expect(meta).toBe(contentSecurityPolicy().replace("; frame-ancestors 'none'", ""));
+    expect(meta).not.toContain("frame-ancestors");
+  });
+
+  test("stays in sync with the meta tag in index.html", () => {
+    const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+    const match = html.match(/<meta\s+http-equiv="Content-Security-Policy"\s+content="([^"]*)"/s);
+    expect(match?.[1]).toBe(metaContentSecurityPolicy());
   });
 });
 

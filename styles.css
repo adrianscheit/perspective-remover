@@ -15,6 +15,15 @@ body { overflow: hidden; }
 #sourceCanvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
 #sourceCanvas:focus-visible { outline: 2px solid #ffb428; outline-offset: -2px; }
 
+.app.drag-over::after {
+  content: "Drop image to load";
+  position: absolute; inset: 0; z-index: 4; pointer-events: none;
+  display: flex; align-items: center; justify-content: center;
+  border: 2px dashed #ffb428; border-radius: 9px;
+  color: #ffb428; background: rgba(16, 18, 24, .78);
+  font-size: 18px; font-weight: 800; letter-spacing: .2px;
+}
+
 .panel,
 .zoom-toolbar {
   border: 1px solid #414655; border-radius: 9px; background: rgba(23, 26, 33, .82);
@@ -104,7 +113,7 @@ input, select {
 }
 
 .ratio-settings { display: grid; gap: 5px; margin-bottom: 6px; }
-.ratio-settings label { color: #adb5c5; font-size: 11px; }
+.ratio-settings label { color: #adb5c5; font-size: 12px; }
 .ratio-settings select,
 .ratio-settings input { width: 100%; min-height: 32px; padding: 4px 6px; }
 .user-ratio-controls { display: grid; gap: 5px; }
@@ -126,12 +135,16 @@ input, select {
   justify-content: center;
   gap: 6px;
 }
+.stage button:disabled { opacity: .55; cursor: default; }
 .stage .primary { border-color: #ffb428; color: #171a21; background: #ffb428; }
-#applyButton { width: 100%; }
+.stage .secondary { color: #edf1f7; background: #232731; }
+.stage .secondary:hover { border-color: #ffb428; color: #ffb428; }
+#applyButton, #backButton { width: 100%; }
+#backButton { margin-bottom: 5px; }
 .export-row { display: grid; grid-template-columns: 88px 1fr; gap: 5px; }
 .export-row select { padding: 0 6px; }
 
-#status { margin: 5px 1px 0; min-height: 18px; color: #bfc6d3; font-size: 11px; line-height: 1.35; }
+#status { margin: 5px 1px 0; min-height: 18px; color: #c9d0dc; font-size: 12px; line-height: 1.35; }
 
 .privacy-notice {
   display: flex;
@@ -139,11 +152,11 @@ input, select {
   margin: 6px 1px 0;
   padding-top: 6px;
   border-top: 1px solid #2a2e3a;
-  color: #8b93a3;
-  font-size: 10px;
+  color: #9aa3b4;
+  font-size: 11px;
   line-height: 1.35;
 }
-.privacy-notice::before { content: "🔒"; font-size: 10px; line-height: 1.35; }
+.privacy-notice::before { content: "🔒"; font-size: 11px; line-height: 1.35; }
 
 @media (max-width: 480px) {
   .panel { width: calc(100% - 16px); }

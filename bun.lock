@@ -6,8 +6,8 @@
       "name": "perspective-remover",
       "devDependencies": {
         "@playwright/test": "^1.66.1",
-        "@types/bun": "latest",
-        "typescript": "latest",
+        "@types/bun": "^1.4.5",
+        "typescript": "^7.0.2",
       },
     },
   },

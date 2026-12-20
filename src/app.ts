@@ -18,6 +18,34 @@ const INITIAL_QUAD: Quad = [
   { x: 0.18, y: 0.80 },
 ];
 
+const SUPPORTED_IMAGE_TYPES = new Set([
+  "image/png",
+  "image/jpeg",
+  "image/webp",
+  "image/gif",
+  "image/avif",
+  "image/bmp",
+]);
+const MAX_SOURCE_PIXELS = 100_000_000;
+const UNSUPPORTED_FILE_MESSAGE = "Choose a supported image file (PNG, JPG, WebP, GIF, AVIF, or BMP).";
+const INVALID_SELECTION_MESSAGE = "The four corners must form a clear convex area.";
+const READY_SELECTION_MESSAGE = "Selection ready. Apply when satisfied.";
+const EXPORT_URL_REVOKE_DELAY_MS = 1000;
+
+type AppStage = "file" | "points" | "crop";
+
+const STAGE_TITLES: Record<AppStage, string> = {
+  file: "📂 1. Choose a file",
+  points: "🎯 2. Four corners",
+  crop: "✂️ 3. Crop and export",
+};
+
+const DOCUMENT_TITLES: Record<AppStage, string> = {
+  file: "Choose a file",
+  points: "Four corners",
+  crop: "Crop and export",
+};
+
 export class App {
   private readonly editor: QuadEditor;
   private readonly resultCanvas: HTMLCanvasElement;
@@ -30,14 +58,16 @@ export class App {
   private readonly zoomLevelButton: HTMLButtonElement;
   private readonly zoomInButton: HTMLButtonElement;
   private readonly zoomOutButton: HTMLButtonElement;
-  private readonly zoomFitButton: HTMLButtonElement;
   private readonly stageTitle: HTMLElement;
   private readonly stageFile: HTMLElement;
   private readonly stagePoints: HTMLElement;
   private readonly stageCrop: HTMLElement;
   private readonly newFileButton: HTMLElement;
   private readonly newFileInput: HTMLInputElement;
+  private readonly backButton: HTMLButtonElement;
+  private readonly applyButton: HTMLButtonElement;
   private transformApplied = false;
+  private applying = false;
   private originalFileName = "image";
 
   constructor(
@@ -61,34 +91,35 @@ export class App {
     this.zoomLevelButton = this.required<HTMLButtonElement>(root, "zoomLevelButton");
     this.zoomInButton = this.required<HTMLButtonElement>(root, "zoomInButton");
     this.zoomOutButton = this.required<HTMLButtonElement>(root, "zoomOutButton");
-    this.zoomFitButton = this.required<HTMLButtonElement>(root, "zoomFitButton");
+    this.backButton = this.required<HTMLButtonElement>(root, "backButton");
+    this.applyButton = this.required<HTMLButtonElement>(root, "applyButton");
     this.editor = new QuadEditor(
       canvas,
       INITIAL_QUAD,
-      () => this.validateSelection(false),
-      (zoom) => this.updateZoomToolbar(zoom.relative, zoom.zoomed),
+      () => this.handleSelectionChange(),
+      (zoom) => this.updateZoomToolbar(zoom.relative),
+      (message) => { this.status.textContent = message; },
     );
 
     this.zoomInButton.addEventListener("click", () => this.editor.zoomIn());
     this.zoomOutButton.addEventListener("click", () => this.editor.zoomOut());
     this.zoomLevelButton.addEventListener("click", () => this.editor.resetView());
-    this.zoomFitButton.addEventListener("click", () => this.editor.resetView());
-    this.updateZoomToolbar(1, false);
+    this.updateZoomToolbar(1);
 
     this.ratioStrategySelect.value = this.aspectRatioStrategy;
     this.ratioStrategySelect.addEventListener("change", () => this.updateRatioControls());
     this.updateRatioControls();
-    this.fileInput.addEventListener("change", () => void this.loadFile(this.fileInput));
-    this.newFileInput.addEventListener("change", () => void this.loadFile(this.newFileInput));
-    this.required<HTMLButtonElement>(root, "applyButton").addEventListener("click", () => void this.apply());
+    this.fileInput.addEventListener("change", () => this.handleFileInput(this.fileInput));
+    this.newFileInput.addEventListener("change", () => this.handleFileInput(this.newFileInput));
+    this.applyButton.addEventListener("click", () => void this.apply());
     this.required<HTMLButtonElement>(root, "exportButton").addEventListener("click", () => void this.export());
+    this.backButton.addEventListener("click", () => this.backToCorners());
+    this.wireFileDropAndPaste(root);
     this.setStage("file");
   }
 
-  private updateZoomToolbar(relative: number, zoomed: boolean): void {
+  private updateZoomToolbar(relative: number): void {
     this.zoomLevelButton.textContent = `${Math.round(relative * 100)}%`;
-    this.zoomFitButton.disabled = !zoomed;
-    this.zoomLevelButton.disabled = !zoomed;
   }
 
   private updateRatioControls(): void {
@@ -101,13 +132,74 @@ export class App {
     return element;
   }
 
-  private async loadFile(input: HTMLInputElement): Promise<void> {
+  private wireFileDropAndPaste(root: HTMLElement): void {
+    const hasFiles = (event: DragEvent): boolean =>
+      Array.from(event.dataTransfer?.types ?? []).includes("Files");
+    let dragDepth = 0;
+    root.addEventListener("dragenter", (event) => {
+      if (!hasFiles(event)) return;
+      event.preventDefault();
+      dragDepth += 1;
+      root.classList.add("drag-over");
+    });
+    root.addEventListener("dragover", (event) => {
+      if (!hasFiles(event)) return;
+      event.preventDefault();
+      if (event.dataTransfer) event.dataTransfer.dropEffect = "copy";
+    });
+    root.addEventListener("dragleave", (event) => {
+      if (!hasFiles(event)) return;
+      dragDepth = Math.max(0, dragDepth - 1);
+      if (dragDepth === 0) root.classList.remove("drag-over");
+    });
+    root.addEventListener("drop", (event) => {
+      if (!hasFiles(event)) return;
+      event.preventDefault();
+      dragDepth = 0;
+      root.classList.remove("drag-over");
+      const file = event.dataTransfer?.files[0];
+      if (file) void this.loadFile(file);
+    });
+    window.addEventListener("paste", (event) => {
+      const target = event.target;
+      if (
+        target instanceof HTMLElement
+        && (target.isContentEditable || target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT")
+      ) {
+        return;
+      }
+      const file = this.clipboardImage(event);
+      if (!file) return;
+      event.preventDefault();
+      void this.loadFile(file);
+    });
+  }
+
+  private clipboardImage(event: ClipboardEvent): File | null {
+    for (const item of event.clipboardData?.items ?? []) {
+      if (item.kind !== "file" || !item.type.startsWith("image/")) continue;
+      const file = item.getAsFile();
+      if (file) return file;
+    }
+    return event.clipboardData?.files[0] ?? null;
+  }
+
+  private handleFileInput(input: HTMLInputElement): void {
     const file = input.files?.[0];
-    if (!file) return;
+    input.value = "";
+    if (file) void this.loadFile(file);
+  }
+
+  private async loadFile(file: File): Promise<void> {
+    if (!SUPPORTED_IMAGE_TYPES.has(file.type)) {
+      this.status.textContent = UNSUPPORTED_FILE_MESSAGE;
+      return;
+    }
 
     const objectUrl = URL.createObjectURL(file);
     const image = new Image();
     image.decoding = "async";
+    let failureMessage = "Could not load that image. Choose a browser-supported image file.";
 
     try {
       await new Promise<void>((resolve, reject) => {
@@ -118,19 +210,29 @@ export class App {
       if (image.naturalWidth === 0 || image.naturalHeight === 0) {
         throw new Error("Image has no dimensions");
       }
-      this.originalFileName = file.name.replace(/\.[^.]+$/, "");
+      if (image.naturalWidth * image.naturalHeight > MAX_SOURCE_PIXELS) {
+        failureMessage = "That image is too large to process. Choose an image under 100 megapixels.";
+        throw new Error(failureMessage);
+      }
+      this.originalFileName = (file.name || "image").replace(/\.[^.]+$/, "");
       this.editor.setImage(image);
       this.editor.setQuad(INITIAL_QUAD);
       this.resultCanvas.dataset.ready = "false";
       this.transformApplied = false;
       this.setStage("points");
-      this.status.textContent = `${file.name} · ${image.naturalWidth} × ${image.naturalHeight}px`;
-    } catch(e) {
-      console.error(e);
-      this.status.textContent = "Could not load that image. Choose a browser-supported image file.";
+      this.status.textContent = `${file.name || "Pasted image"} · ${image.naturalWidth} × ${image.naturalHeight}px`;
+    } catch (error) {
+      console.error(error);
+      this.status.textContent = failureMessage;
     } finally {
       URL.revokeObjectURL(objectUrl);
-      input.value = "";
+    }
+  }
+
+  private handleSelectionChange(): void {
+    const valid = this.validateSelection(false);
+    if (valid && this.status.textContent === INVALID_SELECTION_MESSAGE) {
+      this.status.textContent = READY_SELECTION_MESSAGE;
     }
   }
 
@@ -142,14 +244,15 @@ export class App {
     }
     const quad = this.editor.toNaturalQuad();
     if (!isConvexQuad(quad) || quadArea(quad) < 1000) {
-      this.status.textContent = "The four corners must form a clear convex area.";
+      this.status.textContent = INVALID_SELECTION_MESSAGE;
       return false;
     }
-    if (showReady) this.status.textContent = "Selection ready. Apply when satisfied.";
+    if (showReady) this.status.textContent = READY_SELECTION_MESSAGE;
     return true;
   }
 
   private async apply(): Promise<void> {
+    if (this.applying) return;
     if (this.transformApplied) {
       this.setStage("crop");
       return;
@@ -158,6 +261,8 @@ export class App {
     const image = this.editor.getImage();
     if (!image) return;
 
+    this.applying = true;
+    this.applyButton.disabled = true;
     try {
       const sourceQuad = this.editor.toNaturalQuad();
       const strategy = this.ratioStrategySelect.value;
@@ -171,7 +276,8 @@ export class App {
       );
       const size = selectionOutputSize(sourceQuad, ratio);
       this.status.textContent = "Transforming…";
-      await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+      await nextFrame();
+      await nextFrame();
       const result = warpImage(image, sourceQuad, size);
       this.resultCanvas.width = result.canvas.width;
       this.resultCanvas.height = result.canvas.height;
@@ -186,7 +292,18 @@ export class App {
       this.status.textContent = `Transform applied · ${result.canvas.width} × ${result.canvas.height}px`;
     } catch (error) {
       this.status.textContent = error instanceof Error ? error.message : "Could not apply the transform.";
+    } finally {
+      this.applying = false;
+      this.applyButton.disabled = false;
     }
+  }
+
+  private backToCorners(): void {
+    this.transformApplied = false;
+    this.resultCanvas.dataset.ready = "false";
+    this.editor.showSourceImage();
+    this.setStage("points");
+    this.status.textContent = "Adjust the corners or aspect ratio, then apply again.";
   }
 
   private createCropExport(): HTMLCanvasElement {
@@ -241,23 +358,24 @@ export class App {
       link.href = url;
       link.download = `${stem}-perspective-removed-${timestamp}.${format === "jpeg" ? "jpg" : "png"}`;
       link.click();
-      setTimeout(() => URL.revokeObjectURL(url), 0);
+      setTimeout(() => URL.revokeObjectURL(url), EXPORT_URL_REVOKE_DELAY_MS);
       this.status.textContent = `${format === "jpeg" ? "JPG" : "PNG"} exported.`;
     } catch (error) {
       this.status.textContent = error instanceof Error ? error.message : "Could not export image.";
     }
   }
 
-  private setStage(stage: "file" | "points" | "crop"): void {
+  private setStage(stage: AppStage): void {
     this.stageFile.hidden = stage !== "file";
     this.stagePoints.hidden = stage !== "points";
     this.stageCrop.hidden = stage !== "crop";
     this.newFileButton.hidden = stage === "file";
-    this.stageTitle.textContent = stage === "file"
-      ? "📂 1. Choose a file"
-      : stage === "points"
-        ? "🎯 2. Four corners"
-        : "✂️ 3. Crop and export";
+    this.stageTitle.textContent = STAGE_TITLES[stage];
+    document.title = `${DOCUMENT_TITLES[stage]} · Perspective Remover`;
     this.editor.setStage(stage === "crop" ? "crop" : "points");
   }
+}
+
+function nextFrame(): Promise<void> {
+  return new Promise((resolve) => requestAnimationFrame(() => resolve()));
 }

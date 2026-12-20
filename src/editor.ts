@@ -34,6 +34,7 @@ export class QuadEditor {
     initial: Quad,
     private readonly onChange: () => void,
     private readonly onZoomChange?: (zoom: ZoomChange) => void,
+    private readonly onAnnounce?: (message: string) => void,
   ) {
     this.canvas = canvas;
     const context = canvas.getContext("2d");
@@ -41,23 +42,37 @@ export class QuadEditor {
     this.context = context;
     this.normalized = initial;
     canvas.tabIndex = 0;
-    canvas.setAttribute("aria-label", "Photo editor canvas. The orange quadrilateral marks a flat surface. Scroll to zoom; drag empty space to pan at any zoom level.");
+    canvas.setAttribute(
+      "aria-label",
+      "Photo editor canvas. Press 1 to 4 to select a corner, use the arrow keys to move it and Escape to deselect. Scroll to zoom; drag empty space to pan at any zoom level.",
+    );
     this.interactions = new InteractionController(canvas, this.hooks());
     window.addEventListener("resize", () => this.resize());
   }
-
 
   setImage(image: HTMLImageElement): void {
     this.image = image;
     this.preview = image;
     this.applied = false;
+    this.interactions.clearSelection();
     this.viewport.reset();
     this.resize({ width: image.naturalWidth, height: image.naturalHeight });
+  }
+
+  /** Returns to the original photo while keeping the corner selection editable. */
+  showSourceImage(): void {
+    if (!this.image) return;
+    this.preview = this.image;
+    this.applied = false;
+    this.interactions.clearSelection();
+    this.viewport.reset();
+    this.resize({ width: this.image.naturalWidth, height: this.image.naturalHeight });
   }
 
   setAppliedPreview(canvas: HTMLCanvasElement, imageQuad: Quad): void {
     this.preview = canvas;
     this.applied = true;
+    this.interactions.clearSelection();
     // Normalize to 0-1 for internal representation.
     const normalize = (quad: Quad): Quad => quad.map((point) => ({
       x: point.x / canvas.width,
@@ -126,12 +141,13 @@ export class QuadEditor {
       cropDisplay: () => this.stage === "crop" && this.applied
         ? boundsCorners(this.crop).map((p) => this.viewport.toScreen(p))
         : null,
-      setQuad: (quad) => { this.normalized = quad; this.draw(); },
+      setQuad: (quad) => { this.normalized = quad; this.draw(); this.onChange(); },
       setCrop: (crop) => { this.crop = crop; this.draw(); },
       viewport: () => this.viewport,
       hasPreview: () => this.preview !== null,
       viewChanged: () => { this.draw(); this.emitZoom(); },
       notifyChange: () => this.onChange(),
+      announce: (message) => this.onAnnounce?.(message),
     };
   }
 
@@ -173,6 +189,7 @@ export class QuadEditor {
 
   setStage(stage: EditorStage): void {
     this.stage = stage;
+    this.interactions.clearSelection();
     this.draw();
   }
 

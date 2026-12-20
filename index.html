@@ -5,11 +5,16 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#171a21" />
     <meta
+      name="description"
+      content="Rectify a quadrilateral in a photo and export the cropped result — entirely in your browser."
+    />
+    <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; connect-src 'none'; media-src 'none'; font-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"
+      content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob:; connect-src 'none'; media-src 'none'; font-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; child-src 'none'; manifest-src 'none'; base-uri 'none'; form-action 'none'"
     />
     <meta name="referrer" content="no-referrer" />
-    <title>Perspective Remover</title>
+    <title>Choose a file · Perspective Remover</title>
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="./styles.css" />
   </head>
   <body>
@@ -18,9 +23,8 @@
         <canvas id="sourceCanvas"></canvas>
         <div class="zoom-toolbar" role="toolbar" aria-label="Zoom">
           <button id="zoomOutButton" type="button" title="Zoom out (−)" aria-label="Zoom out">🔍−</button>
-          <button id="zoomLevelButton" type="button" title="Reset zoom (0)" aria-label="Reset zoom">100%</button>
+          <button id="zoomLevelButton" type="button" title="Reset zoom (0)" aria-label="Reset zoom to fit">100%</button>
           <button id="zoomInButton" type="button" title="Zoom in (+)" aria-label="Zoom in">🔍+</button>
-          <button id="zoomFitButton" type="button" title="Fit image (0)" aria-label="Fit image">↩️ Fit</button>
         </div>
       </section>
 
@@ -56,6 +60,7 @@
         </section>
 
         <section id="stageCrop" class="stage" hidden>
+          <button id="backButton" type="button" class="secondary"><span aria-hidden="true">↩️</span> Edit corners</button>
           <div class="export-row">
             <select id="formatSelect" aria-label="Export format">
               <option value="png">🖼️ PNG</option>

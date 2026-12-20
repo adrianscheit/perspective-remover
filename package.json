@@ -16,8 +16,8 @@
     "clean": "rm -rf dist test-results"
   },
   "devDependencies": {
-    "@playwright/test": "latest",
-    "@types/bun": "latest",
-    "typescript": "latest"
+    "@playwright/test": "^1.66.1",
+    "@types/bun": "^1.4.5",
+    "typescript": "^7.0.2"
   }
 }

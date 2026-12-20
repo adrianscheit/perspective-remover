@@ -19,4 +19,5 @@ if (!result.success) {
 
 await Bun.write("dist/index.html", Bun.file("index.html"));
 await Bun.write("dist/styles.css", Bun.file("styles.css"));
+await Bun.write("dist/favicon.svg", Bun.file("favicon.svg"));
 console.log("Built dist/index.html");

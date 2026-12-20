@@ -1,4 +1,4 @@
-import { moveCropEdge, moveQuadEdge, resizeCrop } from "../geometry";
+import { boundsCorners, moveCropEdge, moveQuadEdge, resizeCrop } from "../geometry";
 import type { Point, Quad, Bounds, ViewTransform } from "../types";
 import { hitTest, NONE } from "./hitTest";
 import { clampNormalized, Viewport } from "./viewport";
@@ -15,6 +15,7 @@ export interface InteractionHooks {
   hasPreview(): boolean;
   viewChanged(): void;
   notifyChange(): void;
+  announce(message: string): void;
 }
 
 type Drag =
@@ -31,11 +32,14 @@ interface Pinch {
 
 const ZOOM_BUTTON_FACTOR = 1.3;
 const DOUBLE_CLICK_ZOOM = 2.5;
+const KEYBOARD_NUDGE_PIXELS = 1;
+const KEYBOARD_COARSE_NUDGE_PIXELS = 10;
 
 export class InteractionController {
   private drag: Drag | null = null;
   private pinch: Pinch | null = null;
   private spaceHeld = false;
+  private selectedHandle = -1;
   private readonly pointers = new Map<number, Point>();
   constructor(
     private readonly canvas: HTMLCanvasElement,
@@ -45,18 +49,26 @@ export class InteractionController {
     canvas.addEventListener("pointermove", (e) => this.pointerMove(e));
     canvas.addEventListener("pointerup", (e) => this.pointerUp(e));
     canvas.addEventListener("pointercancel", (e) => this.pointerUp(e));
+    canvas.addEventListener("lostpointercapture", (e) => this.lostPointerCapture(e));
     canvas.addEventListener("wheel", (e) => this.wheel(e), { passive: false });
     canvas.addEventListener("dblclick", (e) => this.doubleClick(e));
     canvas.addEventListener("keydown", (e) => this.keyDown(e));
     canvas.addEventListener("keyup", (e) => this.keyUp(e));
+    window.addEventListener("blur", () => this.windowBlur());
   }
 
   get activeHandle(): number {
-    return this.drag?.kind === "quad-handle" ? this.drag.index : -1;
+    if (this.drag?.kind === "quad-handle") return this.drag.index;
+    return this.isCropStage() ? -1 : this.selectedHandle;
   }
 
   get activeCropHandle(): number {
-    return this.drag?.kind === "crop-handle" ? this.drag.index : -1;
+    if (this.drag?.kind === "crop-handle") return this.drag.index;
+    return this.isCropStage() ? this.selectedHandle : -1;
+  }
+
+  clearSelection(): void {
+    this.selectedHandle = -1;
   }
 
   /** Zooms by a factor around a screen point (viewport centre by default). */
@@ -75,6 +87,10 @@ export class InteractionController {
     this.hooks.viewport().reset();
     this.hooks.viewChanged();
     return true;
+  }
+
+  private isCropStage(): boolean {
+    return this.hooks.cropDisplay() !== null;
   }
 
   private pointerPosition(event: { clientX: number; clientY: number }): Point {
@@ -102,6 +118,7 @@ export class InteractionController {
     }
     if (this.pointers.size > 2) return;
     if (event.button === 1 || this.spaceHeld) {
+      this.selectedHandle = -1;
       this.drag = { kind: "pan", start: point, origin: this.hooks.viewport().view };
       this.capture(event.pointerId);
       this.canvas.style.cursor = "grabbing";
@@ -111,24 +128,29 @@ export class InteractionController {
     const hit = hitTest(point, this.hooks.quadDisplay(), this.hooks.cropDisplay());
     switch (hit.kind) {
       case "quad-handle":
+        this.selectedHandle = hit.index;
         this.drag = { kind: "quad-handle", index: hit.index };
         this.capture(event.pointerId);
         this.moveQuadHandle(point, hit.index);
         break;
       case "crop-handle":
+        this.selectedHandle = hit.index;
         this.drag = { kind: "crop-handle", index: hit.index };
         this.capture(event.pointerId);
         this.moveCropHandle(point, hit.index);
         break;
       case "quad-edge":
+        this.selectedHandle = -1;
         this.drag = { kind: "quad-edge", index: hit.index, start: point, origin: this.hooks.quad() };
         this.capture(event.pointerId);
         break;
       case "crop-edge":
+        this.selectedHandle = -1;
         this.drag = { kind: "crop-edge", index: hit.index, start: point, origin: this.hooks.crop() };
         this.capture(event.pointerId);
         break;
       case "none":
+        this.selectedHandle = -1;
         this.drag = { kind: "pan", start: point, origin: this.hooks.viewport().view };
         this.capture(event.pointerId);
         this.canvas.style.cursor = "grabbing";
@@ -170,10 +192,25 @@ export class InteractionController {
     this.pointers.delete(event.pointerId);
     this.release(event.pointerId);
     if (this.pointers.size < 2) this.pinch = null;
-    const was = this.drag !== null;
+    const wasDragging = this.drag !== null;
     this.drag = null;
-    this.canvas.style.cursor = this.spaceHeld ? "grab" : "crosshair";
-    if (was) this.hooks.notifyChange();
+    this.updateHoverCursor(this.pointerPosition(event));
+    if (wasDragging) this.hooks.notifyChange();
+  }
+
+  private lostPointerCapture(event: PointerEvent): void {
+    if (!this.pointers.has(event.pointerId)) return;
+    this.pointers.delete(event.pointerId);
+    if (this.pointers.size < 2) this.pinch = null;
+    const wasDragging = this.drag !== null;
+    this.drag = null;
+    this.updateHoverCursor(this.pointerPosition(event));
+    if (wasDragging) this.hooks.notifyChange();
+  }
+
+  private windowBlur(): void {
+    this.spaceHeld = false;
+    if (!this.drag) this.canvas.style.cursor = "crosshair";
   }
 
   private wheel(event: WheelEvent): void {
@@ -205,6 +242,27 @@ export class InteractionController {
       return;
     }
     if (!this.hooks.hasPreview()) return;
+    if (event.key === "Escape") {
+      if (this.selectedHandle >= 0) {
+        this.selectedHandle = -1;
+        this.hooks.announce("Selection cleared.");
+        this.canvas.style.cursor = "crosshair";
+        event.preventDefault();
+      }
+      return;
+    }
+    if (event.key >= "1" && event.key <= "4") {
+      const index = Number(event.key) - 1;
+      this.selectedHandle = index;
+      const label = this.isCropStage() ? "Crop corner" : "Corner";
+      this.hooks.announce(`${label} ${index + 1} selected. Use the arrow keys to move it, Escape to deselect.`);
+      event.preventDefault();
+      return;
+    }
+    if (this.selectedHandle >= 0 && event.key.startsWith("Arrow")) {
+      this.nudgeSelected(event);
+      return;
+    }
     switch (event.key) {
       case "+": case "=": this.zoomIn(); event.preventDefault(); return;
       case "-": case "_": this.zoomOut(); event.preventDefault(); return;
@@ -217,6 +275,41 @@ export class InteractionController {
     if (event.key !== " ") return;
     this.spaceHeld = false;
     if (!this.drag) this.canvas.style.cursor = "crosshair";
+  }
+
+  private nudgeSelected(event: KeyboardEvent): void {
+    const viewport = this.hooks.viewport();
+    const { previewSize, view } = viewport;
+    if (previewSize.width <= 0 || previewSize.height <= 0 || view.scale <= 0) return;
+    const pixels = event.shiftKey ? KEYBOARD_COARSE_NUDGE_PIXELS : KEYBOARD_NUDGE_PIXELS;
+    const stepX = pixels / (previewSize.width * view.scale);
+    const stepY = pixels / (previewSize.height * view.scale);
+    let dx = 0;
+    let dy = 0;
+    if (event.key === "ArrowLeft") dx = -stepX;
+    else if (event.key === "ArrowRight") dx = stepX;
+    else if (event.key === "ArrowUp") dy = -stepY;
+    else if (event.key === "ArrowDown") dy = stepY;
+    else return;
+    event.preventDefault();
+    if (this.isCropStage()) this.moveCropCorner(this.selectedHandle, dx, dy);
+    else this.moveQuadCorner(this.selectedHandle, dx, dy);
+  }
+
+  private moveQuadCorner(index: number, dx: number, dy: number): void {
+    const points = [...this.hooks.quad()] as Point[];
+    const current = points[index];
+    if (!current) return;
+    points[index] = clampNormalized({ x: current.x + dx, y: current.y + dy });
+    this.hooks.setQuad(points as unknown as Quad);
+  }
+
+  private moveCropCorner(index: number, dx: number, dy: number): void {
+    const crop = this.hooks.crop();
+    const corner = boundsCorners(crop)[index];
+    if (!corner) return;
+    const next = clampNormalized({ x: corner.x + dx, y: corner.y + dy });
+    this.hooks.setCrop(resizeCrop(crop, index, next));
   }
 
   private currentPinch(): Pinch | null {
@@ -265,4 +358,3 @@ export class InteractionController {
     this.hooks.setCrop(resizeCrop(this.hooks.crop(), index, n));
   }
 }
-
