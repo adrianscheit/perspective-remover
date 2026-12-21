@@ -88,12 +88,12 @@ export class InteractionController {
     window.addEventListener("blur", () => this.windowBlur());
   }
 
-  get activeHandle(): number {
+  activeHandle(): number {
     if (this.drag?.kind === "quad-handle") return this.drag.index;
     return this.isCropStage() ? -1 : this.selectedHandle;
   }
 
-  get activeCropHandle(): number {
+  activeCropHandle(): number {
     if (this.drag?.kind === "crop-handle") return this.drag.index;
     return this.isCropStage() ? this.selectedHandle : -1;
   }
@@ -150,7 +150,7 @@ export class InteractionController {
     if (this.pointers.size > 2) return;
     if (event.button === 1 || this.spaceHeld) {
       this.selectedHandle = -1;
-      this.drag = { kind: "pan", start: point, origin: this.hooks.viewport().view };
+      this.drag = { kind: "pan", start: point, origin: this.hooks.viewport().view() };
       this.capture(event.pointerId);
       this.canvas.style.cursor = "grabbing";
       event.preventDefault();
@@ -182,7 +182,7 @@ export class InteractionController {
         break;
       case "none":
         this.selectedHandle = -1;
-        this.drag = { kind: "pan", start: point, origin: this.hooks.viewport().view };
+        this.drag = { kind: "pan", start: point, origin: this.hooks.viewport().view() };
         this.capture(event.pointerId);
         this.canvas.style.cursor = "grabbing";
         break;
@@ -310,7 +310,8 @@ export class InteractionController {
 
   private nudgeSelected(event: KeyboardEvent): void {
     const viewport = this.hooks.viewport();
-    const { previewSize, view } = viewport;
+    const previewSize = viewport.previewSize();
+    const view = viewport.view();
     if (previewSize.width <= 0 || previewSize.height <= 0 || view.scale <= 0) return;
     const pixels = event.shiftKey ? KEYBOARD_COARSE_NUDGE_PIXELS : KEYBOARD_NUDGE_PIXELS;
     const stepX = pixels / (previewSize.width * view.scale);
@@ -371,8 +372,8 @@ export class InteractionController {
 
   private normalizedDelta(point: Point, start: Point): Point {
     const viewport = this.hooks.viewport();
-    const size = viewport.previewSize;
-    const scale = viewport.view.scale;
+    const size = viewport.previewSize();
+    const scale = viewport.view().scale;
     if (size.width <= 0 || size.height <= 0 || scale <= 0) return { x: 0, y: 0 };
     return { x: (point.x - start.x) / (size.width * scale), y: (point.y - start.y) / (size.height * scale) };
   }

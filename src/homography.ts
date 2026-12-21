@@ -30,7 +30,7 @@ function solve(matrix: number[][], vector: number[]): number[] {
 }
 
 export class Homography {
-  private constructor(private readonly matrix: HomographyMatrix) {}
+  private constructor(readonly entries: HomographyMatrix) {}
 
   static fromPointPairs(from: readonly Point[], to: readonly Point[]): Homography {
     if (from.length !== 4 || to.length !== 4) throw new Error("A homography requires four point pairs");
@@ -59,7 +59,7 @@ export class Homography {
   }
 
   invert(): Homography {
-    const [[a, b, c], [d, e, f], [g, h, i]] = this.matrix;
+    const [[a, b, c], [d, e, f], [g, h, i]] = this.entries;
     const det = a * (e * i - f * h) - b * (d * i - f * g) + c * (d * h - e * g);
     if (Math.abs(det) < 1e-12) throw new Error("Cannot transform a degenerate quadrilateral");
 
@@ -72,7 +72,7 @@ export class Homography {
   }
 
   translated(offsetX: number, offsetY: number): Homography {
-    const [[a, b, c], [d, e, f], [g, h, i]] = this.matrix;
+    const [[a, b, c], [d, e, f], [g, h, i]] = this.entries;
     return new Homography([
       [a - offsetX * g, b - offsetX * h, c - offsetX * i],
       [d - offsetY * g, e - offsetY * h, f - offsetY * i],
@@ -81,16 +81,12 @@ export class Homography {
   }
 
   transform(point: Point): Point {
-    const [[a, b, c], [d, e, f], [g, h, i]] = this.matrix;
+    const [[a, b, c], [d, e, f], [g, h, i]] = this.entries;
     const denominator = g * point.x + h * point.y + i;
     if (Math.abs(denominator) < 1e-12) throw new Error("Point is outside the transform");
     return {
       x: (a * point.x + b * point.y + c) / denominator,
       y: (d * point.x + e * point.y + f) / denominator,
     };
-  }
-
-  get entries(): HomographyMatrix {
-    return this.matrix;
   }
 }

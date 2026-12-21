@@ -15,9 +15,9 @@ export const DEFAULT_WARP_LIMITS: WarpLimits = {
 const DEGENERATE_SELECTION_ERROR = "The selected area is too close to degenerate. Adjust the corners.";
 
 export class WarpLayout {
-  private readonly _canvasSize: RectSize;
-  private readonly _destinationToSource: Homography;
-  private readonly _photoOutline: Quad;
+  readonly canvasSize: RectSize;
+  readonly destinationToSource: Homography;
+  readonly photoOutline: Quad;
 
   constructor(
     readonly sourceQuad: Quad,
@@ -49,17 +49,13 @@ export class WarpLayout {
     const shiftQuad = (points: readonly Point[]): Quad =>
       createQuad(points.map((point) => ({ x: point.x - minX, y: point.y - minY })));
 
-    this._canvasSize = {
+    this.canvasSize = {
       width: Math.max(1, Math.ceil(maxX - minX)),
       height: Math.max(1, Math.ceil(maxY - minY)),
     };
-    this._destinationToSource = shiftedSourceToDestination.invert();
-    this._photoOutline = shiftQuad(transformedCorners);
+    this.destinationToSource = shiftedSourceToDestination.invert();
+    this.photoOutline = shiftQuad(transformedCorners);
   }
-
-  get canvasSize(): RectSize { return this._canvasSize; }
-  get destinationToSource(): Homography { return this._destinationToSource; }
-  get photoOutline(): Quad { return this._photoOutline; }
 
   static fit(
     sourceQuad: Quad,

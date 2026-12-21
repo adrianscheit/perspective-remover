@@ -91,8 +91,8 @@ export class QuadEditor {
   toPreviewPixelQuad(): Quad {
     if (!this.image) throw new Error("No source image loaded");
     return this.normalizedQuad.map((point) => ({
-      x: point.x * this.viewport.previewSize.width,
-      y: point.y * this.viewport.previewSize.height,
+      x: point.x * this.viewport.previewSize().width,
+      y: point.y * this.viewport.previewSize().height,
     })) as unknown as Quad;
   }
 
@@ -100,7 +100,7 @@ export class QuadEditor {
     return this.image;
   }
 
-  resize(previewSize = this.viewport.previewSize): void {
+  resize(previewSize = this.viewport.previewSize()): void {
     const rect = this.canvas.getBoundingClientRect();
     const size = { width: rect.width, height: rect.height };
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -152,7 +152,7 @@ export class QuadEditor {
 
   draw(): void {
     if (!this.preview) {
-      this.context.clearRect(0, 0, this.viewport.canvasSize.width, this.viewport.canvasSize.height);
+      this.context.clearRect(0, 0, this.viewport.canvasSize().width, this.viewport.canvasSize().height);
       return;
     }
     drawEditor(this.context, {
@@ -161,8 +161,8 @@ export class QuadEditor {
       quad: this.normalizedQuad,
       crop: this.crop,
       applied: this.applied,
-      activeHandle: this.interactions.activeHandle,
-      activeCropHandle: this.interactions.activeCropHandle,
+      activeHandle: this.interactions.activeHandle(),
+      activeCropHandle: this.interactions.activeCropHandle(),
       stage: this.stage,
     });
   }

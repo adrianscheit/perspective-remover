@@ -18,10 +18,10 @@ export class Viewport {
     this.resize(previewSize, canvasSize);
   }
 
-  get previewSize(): RectSize { return this._previewSize; }
-  get canvasSize(): RectSize { return this._canvasSize; }
-  get fit(): ViewTransform { return this._fit; }
-  get view(): ViewTransform { return this._view; }
+  previewSize(): RectSize { return this._previewSize; }
+  canvasSize(): RectSize { return this._canvasSize; }
+  fit(): ViewTransform { return this._fit; }
+  view(): ViewTransform { return this._view; }
 
   resize(previewSize: RectSize, canvasSize: RectSize): ViewTransform {
     const previous = this._view;

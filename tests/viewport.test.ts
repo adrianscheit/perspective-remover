@@ -10,10 +10,10 @@ const createViewport = (): Viewport => new Viewport(preview, canvasSize);
 describe("Viewport", () => {
   test("fits the preview in the canvas and handles degenerate sizes", () => {
     const view = createViewport();
-    expect(view.fit).toEqual({ scale: 0.5, x: 0, y: 125 });
+    expect(view.fit()).toEqual({ scale: 0.5, x: 0, y: 125 });
     expect(view.relativeZoom()).toBe(1);
     expect(view.isZoomed()).toBe(false);
-    expect(new Viewport({ width: 0, height: 10 }, canvasSize).fit).toEqual({ scale: 1, x: 0, y: 0 });
+    expect(new Viewport({ width: 0, height: 10 }, canvasSize).fit()).toEqual({ scale: 1, x: 0, y: 0 });
   });
 
   test("keeps the anchored preview point stationary", () => {
@@ -29,7 +29,7 @@ describe("Viewport", () => {
   test("zooming out past fit snaps back to fit", () => {
     const view = createViewport();
     view.zoomAtPoint({ x: 250, y: 250 }, 2);
-    expect(view.zoomAtPoint({ x: 10, y: 10 }, 0.01)).toEqual(view.fit);
+    expect(view.zoomAtPoint({ x: 10, y: 10 }, 0.01)).toEqual(view.fit());
   });
   test("clamps at MAX_RELATIVE_ZOOM", () => {
     const view = createViewport();
@@ -50,23 +50,23 @@ describe("Viewport", () => {
   });
   test("ignores invalid factors", () => {
     const view = createViewport();
-    expect(view.zoomAtPoint({ x: 0, y: 0 }, 0)).toEqual(view.fit);
-    expect(view.zoomAtPoint({ x: 0, y: 0 }, Number.NaN)).toEqual(view.fit);
+    expect(view.zoomAtPoint({ x: 0, y: 0 }, 0)).toEqual(view.fit());
+    expect(view.zoomAtPoint({ x: 0, y: 0 }, Number.NaN)).toEqual(view.fit());
   });
 
   test("zoomToRelative(1) returns to fit", () => {
     const view = createViewport();
     view.zoomToRelative(4, { x: 250, y: 250 });
-    expect(view.zoomToRelative(1, { x: 250, y: 250 })).toEqual(view.fit);
+    expect(view.zoomToRelative(1, { x: 250, y: 250 })).toEqual(view.fit());
   });
   test("fit zoom pans and zoomed views remain bounded", () => {
     const view = createViewport();
     const fitPanned = view.panBy(100, 100);
     expect(view.relativeZoom(fitPanned)).toBe(1);
     expect(view.isMoved(fitPanned)).toBe(true);
-    expect(fitPanned).not.toEqual(view.fit);
+    expect(fitPanned).not.toEqual(view.fit());
     view.reset();
-    expect(view.view).toEqual(view.fit);
+    expect(view.view()).toEqual(view.fit());
     view.zoomAtPoint({ x: 250, y: 250 }, 2);
     const panned = view.panBy(-100000, -100000);
     // at 2x the image is 1000x500 on screen; origin is clamped so >=80px stays visible
@@ -99,7 +99,7 @@ describe("Viewport", () => {
   test("unzoomed views refit to the new fit", () => {
     const view = createViewport();
     view.resize(preview, { width: 800, height: 800 });
-    expect(view.view).toEqual({ scale: 0.8, x: 0, y: 200 });
+    expect(view.view()).toEqual({ scale: 0.8, x: 0, y: 200 });
   });
 });
 
