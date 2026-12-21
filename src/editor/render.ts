@@ -1,7 +1,8 @@
-import type { Point, Quad, Bounds } from "../types";
+import type { CropRect } from "../crop-rect";
+import type { Point, Quad } from "../types";
 import type { EditorStage } from "../editor";
 import type { Viewport } from "./viewport";
-import { boundsCorners, hatchUnderEdge } from "../geometry";
+import { hatchUnderEdge } from "../geometry";
 
 const BOTTOM_HATCH_DEPTH = 12;
 const BOTTOM_HATCH_SPACING = 8;
@@ -10,7 +11,7 @@ export interface EditorScene {
   readonly preview: CanvasImageSource;
   readonly viewportState: Viewport;
   readonly quad: Quad;
-  readonly crop: Bounds;
+  readonly crop: CropRect;
   readonly applied: boolean;
   readonly activeHandle: number;
   readonly activeCropHandle: number;
@@ -49,7 +50,7 @@ export function drawEditor(context: CanvasRenderingContext2D, scene: EditorScene
   }
 
   if (scene.stage === "crop" && scene.applied) {
-    const cropDisplay = boundsCorners(scene.crop).map((point) => scene.viewportState.toScreen(point));
+    const cropDisplay = scene.crop.corners().map((point) => scene.viewportState.toScreen(point));
     context.beginPath();
     context.moveTo(cropDisplay[0]!.x, cropDisplay[0]!.y);
     for (let i = 1; i < 4; i++) context.lineTo(cropDisplay[i]!.x, cropDisplay[i]!.y);
@@ -118,9 +119,9 @@ function drawBottomIndicator(
   if (segments.length === 0) return;
 
   context.beginPath();
-  for (const [from, to] of segments) {
-    context.moveTo(from.x, from.y);
-    context.lineTo(to.x, to.y);
+  for (const segment of segments) {
+    context.moveTo(segment.start.x, segment.start.y);
+    context.lineTo(segment.end.x, segment.end.y);
   }
   context.strokeStyle = "rgba(255, 213, 106, 0.45)";
   context.lineWidth = 1;

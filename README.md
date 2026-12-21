@@ -84,7 +84,9 @@ The `dist/` output can be hosted by any static web server.
 - `src/editor/render.ts` — canvas rendering
 - `src/aspect-ratio.ts` — registered automatic and user-provided ratio strategies
 - `src/output-size.ts` — adaptive output size with a long-side cap
-- `src/geometry.ts` — homography and quadrilateral operations
+- `src/geometry.ts` — quadrilateral operations and hatch geometry
+- `src/homography.ts` — projective transform between four point pairs
+- `src/crop-rect.ts` — normalized crop frame with corner and edge editing
 - `src/warp.ts` — perspective sampling and canvas encoding
 - `src/warp-layout.ts` — pure warp layout: output canvas size, transformed photo outline
 - `src/types.ts` — shared geometry types

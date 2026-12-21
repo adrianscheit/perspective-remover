@@ -4,7 +4,12 @@ import { securityResponseHeaders } from "./security-headers";
 const HOSTNAME = Bun.env.HOST ?? "localhost";
 const PORT = Number(Bun.env.PORT ?? 4173);
 
-const STATIC_FILES: Record<string, { readonly path: string; readonly contentType: string }> = {
+interface StaticFileEntry {
+  readonly path: string;
+  readonly contentType: string;
+}
+
+const STATIC_FILES: Record<string, StaticFileEntry> = {
   "/": { path: "index.html", contentType: "text/html; charset=utf-8" },
   "/index.html": { path: "index.html", contentType: "text/html; charset=utf-8" },
   "/styles.css": { path: "styles.css", contentType: "text/css; charset=utf-8" },

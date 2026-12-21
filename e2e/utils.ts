@@ -123,7 +123,7 @@ export async function canvasClientPoint(
   page: Page,
   previewSize: RectSize,
   normalized: Point,
-): Promise<{ x: number; y: number }> {
+): Promise<Point> {
   return page.locator("#sourceCanvas").evaluate((canvas, { size, point }) => {
     const rect = canvas.getBoundingClientRect();
     const scale = Math.min(rect.width / size.width, rect.height / size.height);

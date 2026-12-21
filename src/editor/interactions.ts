@@ -1,16 +1,17 @@
-import { boundsCorners, moveCropEdge, moveQuadEdge, resizeCrop } from "../geometry";
-import type { Point, Quad, Bounds, ViewTransform } from "../types";
+import type { CropRect } from "../crop-rect";
+import { moveQuadEdge } from "../geometry";
+import type { Point, Quad, ViewTransform } from "../types";
 import { hitTest } from "./hit-test";
 import { clampNormalized, Viewport } from "./viewport";
 
 /** Everything the controller needs from the editor, without depending on the editor class. */
 export interface InteractionHooks {
   quad(): Quad;
-  crop(): Bounds;
+  crop(): CropRect;
   quadDisplay(): Point[];
   cropDisplay(): Point[] | null;
   setQuad(quad: Quad): void;
-  setCrop(crop: Bounds): void;
+  setCrop(crop: CropRect): void;
   viewport(): Viewport;
   hasPreview(): boolean;
   viewChanged(): void;
@@ -18,12 +19,42 @@ export interface InteractionHooks {
   announce(message: string): void;
 }
 
-type Drag =
-  | { readonly kind: "quad-handle"; readonly index: number }
-  | { readonly kind: "crop-handle"; readonly index: number }
-  | { readonly kind: "quad-edge"; readonly index: number; readonly start: Point; readonly origin: Quad }
-  | { readonly kind: "crop-edge"; readonly index: number; readonly start: Point; readonly origin: Bounds }
-  | { readonly kind: "pan"; readonly start: Point; readonly origin: ViewTransform };
+interface ClientPoint {
+  readonly clientX: number;
+  readonly clientY: number;
+}
+
+interface QuadHandleDrag {
+  readonly kind: "quad-handle";
+  readonly index: number;
+}
+
+interface CropHandleDrag {
+  readonly kind: "crop-handle";
+  readonly index: number;
+}
+
+interface QuadEdgeDrag {
+  readonly kind: "quad-edge";
+  readonly index: number;
+  readonly start: Point;
+  readonly origin: Quad;
+}
+
+interface CropEdgeDrag {
+  readonly kind: "crop-edge";
+  readonly index: number;
+  readonly start: Point;
+  readonly origin: CropRect;
+}
+
+interface PanDrag {
+  readonly kind: "pan";
+  readonly start: Point;
+  readonly origin: ViewTransform;
+}
+
+type Drag = QuadHandleDrag | CropHandleDrag | QuadEdgeDrag | CropEdgeDrag | PanDrag;
 
 interface Pinch {
   center: Point;
@@ -93,7 +124,7 @@ export class InteractionController {
     return this.hooks.cropDisplay() !== null;
   }
 
-  private pointerPosition(event: { clientX: number; clientY: number }): Point {
+  private pointerPosition(event: ClientPoint): Point {
     const rect = this.canvas.getBoundingClientRect();
     return { x: event.clientX - rect.left, y: event.clientY - rect.top };
   }
@@ -174,7 +205,7 @@ export class InteractionController {
       case "crop-edge": {
         const d = this.normalizedDelta(point, this.drag.start);
         const off = this.drag.index === 0 || this.drag.index === 2 ? d.y : d.x;
-        this.hooks.setCrop(moveCropEdge(this.drag.origin, this.drag.index, off));
+        this.hooks.setCrop(this.drag.origin.movedEdge(this.drag.index, off));
         break;
       }
       case "pan":
@@ -306,10 +337,10 @@ export class InteractionController {
 
   private nudgeCropCorner(index: number, dx: number, dy: number): void {
     const crop = this.hooks.crop();
-    const corner = boundsCorners(crop)[index];
+    const corner = crop.corner(index);
     if (!corner) return;
     const next = clampNormalized({ x: corner.x + dx, y: corner.y + dy });
-    this.hooks.setCrop(resizeCrop(crop, index, next));
+    this.hooks.setCrop(crop.resizedToCorner(index, next));
   }
 
   private currentPinch(): Pinch | null {
@@ -355,6 +386,6 @@ export class InteractionController {
 
   private dragCropCorner(point: Point, index: number): void {
     const n = this.hooks.viewport().toNormalized(point);
-    this.hooks.setCrop(resizeCrop(this.hooks.crop(), index, n));
+    this.hooks.setCrop(this.hooks.crop().resizedToCorner(index, n));
   }
 }

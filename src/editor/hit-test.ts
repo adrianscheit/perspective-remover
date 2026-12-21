@@ -1,13 +1,32 @@
 import type { Point } from "../types";
 
-export type HitKind = "quad-handle" | "crop-handle" | "quad-edge" | "crop-edge" | "none";
-
-export interface Hit {
-  readonly kind: HitKind;
+export interface QuadHandleHit {
+  readonly kind: "quad-handle";
   readonly index: number;
 }
 
-export const NO_HIT: Hit = { kind: "none", index: -1 };
+export interface CropHandleHit {
+  readonly kind: "crop-handle";
+  readonly index: number;
+}
+
+export interface QuadEdgeHit {
+  readonly kind: "quad-edge";
+  readonly index: number;
+}
+
+export interface CropEdgeHit {
+  readonly kind: "crop-edge";
+  readonly index: number;
+}
+
+export interface NoHit {
+  readonly kind: "none";
+}
+
+export type Hit = QuadHandleHit | CropHandleHit | QuadEdgeHit | CropEdgeHit | NoHit;
+
+export const NO_HIT: NoHit = { kind: "none" };
 
 export function pointToSegmentDistance(point: Point, start: Point, end: Point): number {
   const dx = end.x - start.x;

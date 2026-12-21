@@ -1,4 +1,4 @@
-import { homographyFromPoints } from "./geometry";
+import { Homography } from "./homography";
 import type { Point, Quad } from "./types";
 
 type AspectRatioEstimator = (quad: Quad, imageWidth: number, imageHeight: number, userRatio?: number) => number;
@@ -87,16 +87,16 @@ function estimateFromCenteredPinhole(quad: Quad, imageWidth: number, imageHeight
   }
 
   const focalLength = Math.sqrt(focalLengthSquared);
-  const planeToImage = homographyFromPoints(SQUARE, centeredQuad);
+  const planeToImage = Homography.fromPointPairs(SQUARE, centeredQuad).entries;
   const horizontalLength = Math.hypot(
-    planeToImage[0][0]! / focalLength,
-    planeToImage[1][0]! / focalLength,
-    planeToImage[2][0]!,
+    planeToImage[0][0] / focalLength,
+    planeToImage[1][0] / focalLength,
+    planeToImage[2][0],
   );
   const verticalLength = Math.hypot(
-    planeToImage[0][1]! / focalLength,
-    planeToImage[1][1]! / focalLength,
-    planeToImage[2][1]!,
+    planeToImage[0][1] / focalLength,
+    planeToImage[1][1] / focalLength,
+    planeToImage[2][1],
   );
   const ratio = horizontalLength / verticalLength;
   if (!Number.isFinite(ratio) || ratio <= 0) {

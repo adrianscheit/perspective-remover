@@ -15,12 +15,14 @@ async function dragCropHandle(
   from: Point,
   to: Point,
 ): Promise<void> {
-  const start = await canvasClientPoint(page, previewSize, from);
+  let start = await canvasClientPoint(page, previewSize, from);
   const end = await canvasClientPoint(page, previewSize, to);
   const viewport = page.viewportSize();
   if (viewport) {
-    start.x = Math.min(Math.max(start.x, 1), viewport.width - 1);
-    start.y = Math.min(Math.max(start.y, 1), viewport.height - 1);
+    start = {
+      x: Math.min(Math.max(start.x, 1), viewport.width - 1),
+      y: Math.min(Math.max(start.y, 1), viewport.height - 1),
+    };
   }
   await page.mouse.move(start.x, start.y);
   await page.mouse.down();

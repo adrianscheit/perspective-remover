@@ -10,7 +10,7 @@ export function warpImage(source: HTMLImageElement | HTMLCanvasElement, sourceQu
   const sourceWidth = source instanceof HTMLCanvasElement ? source.width : source.naturalWidth;
   const sourceHeight = source instanceof HTMLCanvasElement ? source.height : source.naturalHeight;
 
-  const { warpLayout } = WarpLayout.fit(sourceQuad, { width: sourceWidth, height: sourceHeight }, destinationSize);
+  const warpLayout = WarpLayout.fit(sourceQuad, { width: sourceWidth, height: sourceHeight }, destinationSize);
   const destinationWidth = warpLayout.canvasSize.width;
   const destinationHeight = warpLayout.canvasSize.height;
 
@@ -29,16 +29,16 @@ export function warpImage(source: HTMLImageElement | HTMLCanvasElement, sourceQu
   if (!destinationContext) throw new Error("Canvas 2D context unavailable");
   const destinationPixels = destinationContext.createImageData(destinationWidth, destinationHeight);
 
-  const h = warpLayout.destinationToSource;
-  const h00 = h[0][0]!;
-  const h01 = h[0][1]!;
-  const h02 = h[0][2]!;
-  const h10 = h[1][0]!;
-  const h11 = h[1][1]!;
-  const h12 = h[1][2]!;
-  const h20 = h[2][0]!;
-  const h21 = h[2][1]!;
-  const h22 = h[2][2]!;
+  const h = warpLayout.destinationToSource.entries;
+  const h00 = h[0][0];
+  const h01 = h[0][1];
+  const h02 = h[0][2];
+  const h10 = h[1][0];
+  const h11 = h[1][1];
+  const h12 = h[1][2];
+  const h20 = h[2][0];
+  const h21 = h[2][1];
+  const h22 = h[2][2];
 
   const sourceData = sourcePixels.data;
   const destinationData = destinationPixels.data;

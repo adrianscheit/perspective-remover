@@ -307,23 +307,20 @@ export class App {
   }
 
   private createCropExport(): HTMLCanvasElement {
-    const bounds = this.editor.getCropBounds();
-    const left = Math.round(bounds.left * this.resultCanvas.width);
-    const top = Math.round(bounds.top * this.resultCanvas.height);
-    const right = Math.round(bounds.right * this.resultCanvas.width);
-    const bottom = Math.round(bounds.bottom * this.resultCanvas.height);
-    const width = Math.max(1, right - left);
-    const height = Math.max(1, bottom - top);
+    const canvasSize = { width: this.resultCanvas.width, height: this.resultCanvas.height };
+    const bounds = this.editor.getCropBounds().toPixelBounds(canvasSize);
+    const width = Math.max(1, bounds.right - bounds.left);
+    const height = Math.max(1, bounds.bottom - bounds.top);
     const output = document.createElement("canvas");
     output.width = width;
     output.height = height;
     const context = output.getContext("2d");
     if (!context) throw new Error("Canvas 2D context unavailable");
 
-    const sourceLeft = Math.max(0, left);
-    const sourceTop = Math.max(0, top);
-    const sourceRight = Math.min(this.resultCanvas.width, right);
-    const sourceBottom = Math.min(this.resultCanvas.height, bottom);
+    const sourceLeft = Math.max(0, bounds.left);
+    const sourceTop = Math.max(0, bounds.top);
+    const sourceRight = Math.min(canvasSize.width, bounds.right);
+    const sourceBottom = Math.min(canvasSize.height, bounds.bottom);
     const sourceWidth = Math.max(0, sourceRight - sourceLeft);
     const sourceHeight = Math.max(0, sourceBottom - sourceTop);
     if (sourceWidth > 0 && sourceHeight > 0) {
@@ -333,8 +330,8 @@ export class App {
         sourceTop,
         sourceWidth,
         sourceHeight,
-        sourceLeft - left,
-        sourceTop - top,
+        sourceLeft - bounds.left,
+        sourceTop - bounds.top,
         sourceWidth,
         sourceHeight,
       );

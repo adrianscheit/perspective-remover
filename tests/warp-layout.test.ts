@@ -1,5 +1,4 @@
 import { describe, expect, test } from "bun:test";
-import { transformPoint } from "../src/geometry";
 import type { Point, Quad } from "../src/types";
 import { WarpLayout } from "../src/warp-layout";
 
@@ -22,7 +21,7 @@ describe("warp layout", () => {
     expect(layout.canvasSize).toEqual({ width: 100, height: 100 });
     layout.photoOutline.forEach((point, index) => expectPoint(point, fullImage[index]!));
     layout.photoOutline.forEach((canvasPoint, index) => {
-      const sourcePoint = transformPoint(layout.destinationToSource, canvasPoint);
+      const sourcePoint = layout.destinationToSource.transform(canvasPoint);
       expectPoint(sourcePoint, fullImage[index]!);
     });
   });
@@ -45,7 +44,7 @@ describe("warp layout", () => {
     ];
     layout.photoOutline.forEach((point, index) => expectPoint(point, expectedImage[index]!));
     layout.photoOutline.forEach((canvasPoint, index) => {
-      const sourcePoint = transformPoint(layout.destinationToSource, canvasPoint);
+      const sourcePoint = layout.destinationToSource.transform(canvasPoint);
       expectPoint(sourcePoint, expectedImage[index]!);
     });
   });
@@ -86,7 +85,7 @@ describe("warp layout", () => {
     ];
 
     layout.photoOutline.forEach((canvasPoint, index) => {
-      const sourcePoint = transformPoint(layout.destinationToSource, canvasPoint);
+      const sourcePoint = layout.destinationToSource.transform(canvasPoint);
       expectPoint(sourcePoint, sourceCorners[index]!, 3);
     });
   });
@@ -113,7 +112,7 @@ describe("fit warp layout", () => {
   test("keeps the desired size when the transformed photo fits", () => {
     const fitted = WarpLayout.fit(fullImage, { width: 100, height: 100 }, { width: 100, height: 100 });
     expect(fitted.destinationSize).toEqual({ width: 100, height: 100 });
-    expect(fitted.warpLayout.canvasSize).toEqual({ width: 100, height: 100 });
+    expect(fitted.canvasSize).toEqual({ width: 100, height: 100 });
   });
 
   test("scales down when the transformed photo exceeds the pixel budget", () => {
@@ -123,7 +122,7 @@ describe("fit warp layout", () => {
       { width: 200, height: 100 },
       { maxDimension: 16000, maxPixels: 60_000 },
     );
-    expect(fitted.warpLayout.canvasSize.width * fitted.warpLayout.canvasSize.height).toBeLessThanOrEqual(60_000);
+    expect(fitted.canvasSize.width * fitted.canvasSize.height).toBeLessThanOrEqual(60_000);
     expect(fitted.destinationSize.width).toBeLessThan(200);
     expect(fitted.destinationSize.height).toBeLessThan(100);
     expect(fitted.destinationSize.width / fitted.destinationSize.height).toBeCloseTo(2, 1);
@@ -136,8 +135,8 @@ describe("fit warp layout", () => {
       { width: 200, height: 100 },
       { maxDimension: 200, maxPixels: Number.MAX_SAFE_INTEGER },
     );
-    expect(fitted.warpLayout.canvasSize.width).toBeLessThanOrEqual(200);
-    expect(fitted.warpLayout.canvasSize.height).toBeLessThanOrEqual(200);
+    expect(fitted.canvasSize.width).toBeLessThanOrEqual(200);
+    expect(fitted.canvasSize.height).toBeLessThanOrEqual(200);
     expect(fitted.destinationSize).not.toEqual({ width: 200, height: 100 });
   });
 

@@ -5,6 +5,11 @@ export interface Point {
 
 export type Quad = readonly [Point, Point, Point, Point];
 
+export interface Segment {
+  readonly start: Point;
+  readonly end: Point;
+}
+
 export interface RectSize {
   readonly width: number;
   readonly height: number;
