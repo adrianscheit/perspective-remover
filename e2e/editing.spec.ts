@@ -16,7 +16,7 @@ test("returns to the corner stage with Edit corners", async ({ page }) => {
   await loadMockPhoto(page);
   await applyTransform(page, "user-provided", 2);
   await page.locator("#backButton").click();
-  await expect(page.locator("#stagePoints")).toBeVisible();
+  await expect(page.locator("#stageCorners")).toBeVisible();
   await expect(page.locator("#stageCrop")).toBeHidden();
   await expect(page.locator("#status")).toContainText("Adjust the corners");
   await page.locator("#applyButton").click();

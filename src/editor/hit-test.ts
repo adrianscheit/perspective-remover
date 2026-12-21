@@ -1,13 +1,13 @@
 import type { Point } from "../types";
 
-export type HitKind = "quad-handle" | "crop-handle" | "quad-edge" | "crop-edge" | "pan" | "none";
+export type HitKind = "quad-handle" | "crop-handle" | "quad-edge" | "crop-edge" | "none";
 
 export interface Hit {
   readonly kind: HitKind;
   readonly index: number;
 }
 
-export const NONE: Hit = { kind: "none", index: -1 };
+export const NO_HIT: Hit = { kind: "none", index: -1 };
 
 export function pointToSegmentDistance(point: Point, start: Point, end: Point): number {
   const dx = end.x - start.x;
@@ -70,5 +70,5 @@ export function hitTest(
 
   const quadEdge = nearestEdge(point, quadDisplay, edgeRadius);
   if (quadEdge >= 0) return { kind: "quad-edge", index: quadEdge };
-  return NONE;
+  return NO_HIT;
 }

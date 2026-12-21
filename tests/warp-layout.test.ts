@@ -20,8 +20,8 @@ describe("warp layout", () => {
     const layout = new WarpLayout(fullImage, { width: 100, height: 100 }, { width: 100, height: 100 });
 
     expect(layout.canvasSize).toEqual({ width: 100, height: 100 });
-    layout.imageQuad.forEach((point, index) => expectPoint(point, fullImage[index]!));
-    layout.imageQuad.forEach((canvasPoint, index) => {
+    layout.photoOutline.forEach((point, index) => expectPoint(point, fullImage[index]!));
+    layout.photoOutline.forEach((canvasPoint, index) => {
       const sourcePoint = transformPoint(layout.destinationToSource, canvasPoint);
       expectPoint(sourcePoint, fullImage[index]!);
     });
@@ -43,8 +43,8 @@ describe("warp layout", () => {
       { x: 200, y: 100 },
       { x: 0, y: 100 },
     ];
-    layout.imageQuad.forEach((point, index) => expectPoint(point, expectedImage[index]!));
-    layout.imageQuad.forEach((canvasPoint, index) => {
+    layout.photoOutline.forEach((point, index) => expectPoint(point, expectedImage[index]!));
+    layout.photoOutline.forEach((canvasPoint, index) => {
       const sourcePoint = transformPoint(layout.destinationToSource, canvasPoint);
       expectPoint(sourcePoint, expectedImage[index]!);
     });
@@ -67,7 +67,7 @@ describe("warp layout", () => {
       { x: 355.555556, y: 155.555556 },
       { x: 88.888889, y: 155.555556 },
     ];
-    layout.imageQuad.forEach((point, index) => expectPoint(point, expectedImage[index]!));
+    layout.photoOutline.forEach((point, index) => expectPoint(point, expectedImage[index]!));
   });
 
   test("destinationToSource maps the transformed photo outline back onto the source bounds", () => {
@@ -78,16 +78,16 @@ describe("warp layout", () => {
       { x: 60, y: 250 },
     ];
     const layout = new WarpLayout(selection, { width: 400, height: 300 }, { width: 200, height: 100 });
-    const sourceBounds: Quad = [
+    const sourceCorners: Quad = [
       { x: 0, y: 0 },
       { x: 400, y: 0 },
       { x: 400, y: 300 },
       { x: 0, y: 300 },
     ];
 
-    layout.imageQuad.forEach((canvasPoint, index) => {
+    layout.photoOutline.forEach((canvasPoint, index) => {
       const sourcePoint = transformPoint(layout.destinationToSource, canvasPoint);
-      expectPoint(sourcePoint, sourceBounds[index]!, 3);
+      expectPoint(sourcePoint, sourceCorners[index]!, 3);
     });
   });
 
@@ -113,7 +113,7 @@ describe("fit warp layout", () => {
   test("keeps the desired size when the transformed photo fits", () => {
     const fitted = WarpLayout.fit(fullImage, { width: 100, height: 100 }, { width: 100, height: 100 });
     expect(fitted.destinationSize).toEqual({ width: 100, height: 100 });
-    expect(fitted.layout.canvasSize).toEqual({ width: 100, height: 100 });
+    expect(fitted.warpLayout.canvasSize).toEqual({ width: 100, height: 100 });
   });
 
   test("scales down when the transformed photo exceeds the pixel budget", () => {
@@ -123,7 +123,7 @@ describe("fit warp layout", () => {
       { width: 200, height: 100 },
       { maxDimension: 16000, maxPixels: 60_000 },
     );
-    expect(fitted.layout.canvasSize.width * fitted.layout.canvasSize.height).toBeLessThanOrEqual(60_000);
+    expect(fitted.warpLayout.canvasSize.width * fitted.warpLayout.canvasSize.height).toBeLessThanOrEqual(60_000);
     expect(fitted.destinationSize.width).toBeLessThan(200);
     expect(fitted.destinationSize.height).toBeLessThan(100);
     expect(fitted.destinationSize.width / fitted.destinationSize.height).toBeCloseTo(2, 1);
@@ -136,8 +136,8 @@ describe("fit warp layout", () => {
       { width: 200, height: 100 },
       { maxDimension: 200, maxPixels: Number.MAX_SAFE_INTEGER },
     );
-    expect(fitted.layout.canvasSize.width).toBeLessThanOrEqual(200);
-    expect(fitted.layout.canvasSize.height).toBeLessThanOrEqual(200);
+    expect(fitted.warpLayout.canvasSize.width).toBeLessThanOrEqual(200);
+    expect(fitted.warpLayout.canvasSize.height).toBeLessThanOrEqual(200);
     expect(fitted.destinationSize).not.toEqual({ width: 200, height: 100 });
   });
 

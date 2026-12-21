@@ -20,7 +20,7 @@ export const DEFAULT_WARP_LIMITS: WarpLimits = {
 
 export interface FittedWarpLayout {
   readonly destinationSize: RectSize;
-  readonly layout: WarpLayout;
+  readonly warpLayout: WarpLayout;
 }
 
 const DEGENERATE_SELECTION_ERROR = "The selected area is too close to degenerate. Adjust the corners.";
@@ -28,7 +28,7 @@ const DEGENERATE_SELECTION_ERROR = "The selected area is too close to degenerate
 export class WarpLayout {
   private readonly _canvasSize: RectSize;
   private readonly _destinationToSource: Homography;
-  private readonly _imageQuad: Quad;
+  private readonly _photoOutline: Quad;
 
   constructor(
     readonly sourceQuad: Quad,
@@ -43,17 +43,17 @@ export class WarpLayout {
     ];
     const sourceToDestination = homographyFromPoints(sourceQuad, destinationQuad);
 
-    const sourceBounds: readonly Point[] = [
+    const sourceCorners: readonly Point[] = [
       { x: 0, y: 0 },
       { x: sourceSize.width, y: 0 },
       { x: sourceSize.width, y: sourceSize.height },
       { x: 0, y: sourceSize.height },
     ];
-    const transformedBounds = sourceBounds.map((point) => transformPoint(sourceToDestination, point));
-    const minX = Math.min(...transformedBounds.map((point) => point.x));
-    const minY = Math.min(...transformedBounds.map((point) => point.y));
-    const maxX = Math.max(...transformedBounds.map((point) => point.x));
-    const maxY = Math.max(...transformedBounds.map((point) => point.y));
+    const transformedCorners = sourceCorners.map((point) => transformPoint(sourceToDestination, point));
+    const minX = Math.min(...transformedCorners.map((point) => point.x));
+    const minY = Math.min(...transformedCorners.map((point) => point.y));
+    const maxX = Math.max(...transformedCorners.map((point) => point.x));
+    const maxY = Math.max(...transformedCorners.map((point) => point.y));
 
     // Translate so the transformed photo starts at the canvas origin.
     const shiftedSourceToDestination = translateHomography(sourceToDestination, minX, minY);
@@ -65,12 +65,12 @@ export class WarpLayout {
       height: Math.max(1, Math.ceil(maxY - minY)),
     };
     this._destinationToSource = invert3x3(shiftedSourceToDestination);
-    this._imageQuad = shiftQuad(transformedBounds);
+    this._photoOutline = shiftQuad(transformedCorners);
   }
 
   get canvasSize(): RectSize { return this._canvasSize; }
   get destinationToSource(): Homography { return this._destinationToSource; }
-  get imageQuad(): Quad { return this._imageQuad; }
+  get photoOutline(): Quad { return this._photoOutline; }
 
   static fit(
     sourceQuad: Quad,
@@ -86,7 +86,7 @@ export class WarpLayout {
       const withinDimensions = width <= limits.maxDimension && height <= limits.maxDimension;
       const withinPixels = width * height <= limits.maxPixels;
       if (withinDimensions && withinPixels) {
-        return { destinationSize, layout };
+        return { destinationSize, warpLayout: layout };
       }
 
       const dimensionScale = Math.min(limits.maxDimension / width, limits.maxDimension / height);

@@ -41,7 +41,7 @@ const DISABLED_PERMISSIONS_POLICY_FEATURES = [
 
 export const PERMISSIONS_POLICY = DISABLED_PERMISSIONS_POLICY_FEATURES.map((feature) => `${feature}=()`).join(", ");
 
-function imageSources(options: SecurityHeaderOptions): string {
+function imageSourceList(options: SecurityHeaderOptions): string {
   return options.allowDataImages === true ? "'self' blob: data:" : "'self' blob:";
 }
 
@@ -50,7 +50,7 @@ function baseDirectives(options: SecurityHeaderOptions): string[] {
     "default-src 'none'",
     "script-src 'self'",
     "style-src 'self'",
-    `img-src ${imageSources(options)}`,
+    `img-src ${imageSourceList(options)}`,
     "connect-src 'none'",
     "media-src 'none'",
     "font-src 'none'",

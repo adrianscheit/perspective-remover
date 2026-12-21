@@ -23,7 +23,7 @@ export function selectionOutputSize(
   maxLongSide = MAX_OUTPUT_LONG_SIDE,
 ): RectSize {
   if (!Number.isFinite(ratio) || ratio <= 0) {
-    throw new Error("Width and height must be positive numbers");
+    throw new Error("Aspect ratio must be a positive number");
   }
   if (!Number.isFinite(maxLongSide) || maxLongSide <= 0) {
     throw new Error("Max long side must be a positive number");

@@ -3,16 +3,16 @@ import { WarpLayout } from "./warp-layout";
 
 export interface WarpResult {
   readonly canvas: HTMLCanvasElement;
-  readonly imageQuad: Quad;
+  readonly photoOutline: Quad;
 }
 
-export function warpImage(source: HTMLImageElement | HTMLCanvasElement, sourceQuad: Quad, size: RectSize): WarpResult {
+export function warpImage(source: HTMLImageElement | HTMLCanvasElement, sourceQuad: Quad, destinationSize: RectSize): WarpResult {
   const sourceWidth = source instanceof HTMLCanvasElement ? source.width : source.naturalWidth;
   const sourceHeight = source instanceof HTMLCanvasElement ? source.height : source.naturalHeight;
 
-  const { layout } = WarpLayout.fit(sourceQuad, { width: sourceWidth, height: sourceHeight }, size);
-  const destinationWidth = layout.canvasSize.width;
-  const destinationHeight = layout.canvasSize.height;
+  const { warpLayout } = WarpLayout.fit(sourceQuad, { width: sourceWidth, height: sourceHeight }, destinationSize);
+  const destinationWidth = warpLayout.canvasSize.width;
+  const destinationHeight = warpLayout.canvasSize.height;
 
   const sourceCanvas = document.createElement("canvas");
   sourceCanvas.width = sourceWidth;
@@ -29,7 +29,7 @@ export function warpImage(source: HTMLImageElement | HTMLCanvasElement, sourceQu
   if (!destinationContext) throw new Error("Canvas 2D context unavailable");
   const destinationPixels = destinationContext.createImageData(destinationWidth, destinationHeight);
 
-  const h = layout.destinationToSource;
+  const h = warpLayout.destinationToSource;
   const h00 = h[0][0]!;
   const h01 = h[0][1]!;
   const h02 = h[0][2]!;
@@ -81,7 +81,7 @@ export function warpImage(source: HTMLImageElement | HTMLCanvasElement, sourceQu
 
   destinationContext.putImageData(destinationPixels, 0, 0);
 
-  return { canvas: destination, imageQuad: layout.imageQuad };
+  return { canvas: destination, photoOutline: warpLayout.photoOutline };
 }
 
 export function canvasToBlob(canvas: HTMLCanvasElement, format: "png" | "jpeg" = "png"): Promise<Blob> {

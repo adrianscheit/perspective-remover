@@ -32,17 +32,17 @@ const INVALID_SELECTION_MESSAGE = "The four corners must form a clear convex are
 const READY_SELECTION_MESSAGE = "Selection ready. Apply when satisfied.";
 const EXPORT_URL_REVOKE_DELAY_MS = 1000;
 
-type AppStage = "file" | "points" | "crop";
+type AppStage = "file" | "corners" | "crop";
 
 const STAGE_TITLES: Record<AppStage, string> = {
   file: "📂 1. Choose a file",
-  points: "🎯 2. Four corners",
+  corners: "🎯 2. Four corners",
   crop: "✂️ 3. Crop and export",
 };
 
 const DOCUMENT_TITLES: Record<AppStage, string> = {
   file: "Choose a file",
-  points: "Four corners",
+  corners: "Four corners",
   crop: "Crop and export",
 };
 
@@ -60,7 +60,7 @@ export class App {
   private readonly zoomOutButton: HTMLButtonElement;
   private readonly stageTitle: HTMLElement;
   private readonly stageFile: HTMLElement;
-  private readonly stagePoints: HTMLElement;
+  private readonly stageCorners: HTMLElement;
   private readonly stageCrop: HTMLElement;
   private readonly newFileButton: HTMLElement;
   private readonly newFileInput: HTMLInputElement;
@@ -68,7 +68,7 @@ export class App {
   private readonly applyButton: HTMLButtonElement;
   private transformApplied = false;
   private applying = false;
-  private originalFileName = "image";
+  private originalFileStem = "image";
 
   constructor(
     root: HTMLElement,
@@ -84,7 +84,7 @@ export class App {
     this.formatSelect = this.required<HTMLSelectElement>(root, "formatSelect");
     this.stageTitle = this.required<HTMLElement>(root, "stageTitle");
     this.stageFile = this.required<HTMLElement>(root, "stageFile");
-    this.stagePoints = this.required<HTMLElement>(root, "stagePoints");
+    this.stageCorners = this.required<HTMLElement>(root, "stageCorners");
     this.stageCrop = this.required<HTMLElement>(root, "stageCrop");
     this.newFileButton = this.required<HTMLElement>(root, "newFileButton");
     this.newFileInput = this.required<HTMLInputElement>(root, "newFileInput");
@@ -214,12 +214,12 @@ export class App {
         failureMessage = "That image is too large to process. Choose an image under 100 megapixels.";
         throw new Error(failureMessage);
       }
-      this.originalFileName = (file.name || "image").replace(/\.[^.]+$/, "");
+      this.originalFileStem = (file.name || "image").replace(/\.[^.]+$/, "");
       this.editor.setImage(image);
       this.editor.setQuad(INITIAL_QUAD);
       this.resultCanvas.dataset.ready = "false";
       this.transformApplied = false;
-      this.setStage("points");
+      this.setStage("corners");
       this.status.textContent = `${file.name || "Pasted image"} · ${image.naturalWidth} × ${image.naturalHeight}px`;
     } catch (error) {
       console.error(error);
@@ -242,7 +242,7 @@ export class App {
       this.status.textContent = "Choose an image first.";
       return false;
     }
-    const quad = this.editor.toNaturalQuad();
+    const quad = this.editor.toPreviewPixelQuad();
     if (!isConvexQuad(quad) || quadArea(quad) < 1000) {
       this.status.textContent = INVALID_SELECTION_MESSAGE;
       return false;
@@ -264,7 +264,7 @@ export class App {
     this.applying = true;
     this.applyButton.disabled = true;
     try {
-      const sourceQuad = this.editor.toNaturalQuad();
+      const sourceQuad = this.editor.toPreviewPixelQuad();
       const strategy = this.ratioStrategySelect.value;
       if (!isAspectRatioStrategy(strategy)) throw new Error("Choose an aspect-ratio strategy.");
       const ratio = estimateAspectRatio(
@@ -287,7 +287,7 @@ export class App {
       context.drawImage(result.canvas, 0, 0);
       this.resultCanvas.dataset.ready = "true";
       this.transformApplied = true;
-      this.editor.setAppliedPreview(this.resultCanvas, result.imageQuad);
+      this.editor.setAppliedPreview(this.resultCanvas, result.photoOutline);
       this.setStage("crop");
       this.status.textContent = `Transform applied · ${result.canvas.width} × ${result.canvas.height}px`;
     } catch (error) {
@@ -302,7 +302,7 @@ export class App {
     this.transformApplied = false;
     this.resultCanvas.dataset.ready = "false";
     this.editor.showSourceImage();
-    this.setStage("points");
+    this.setStage("corners");
     this.status.textContent = "Adjust the corners or aspect ratio, then apply again.";
   }
 
@@ -353,7 +353,7 @@ export class App {
       const blob = await canvasToBlob(cropped, format);
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
-      const stem = this.originalFileName.replace(/\.[^.]+$/, "").replace(/[\\/:*?"<>|]/g, "-") || "image";
+      const stem = this.originalFileStem.replace(/[\\/:*?"<>|]/g, "-") || "image";
       const timestamp = new Date().toISOString().replace(/[:.]/g, "-").replace("Z", "");
       link.href = url;
       link.download = `${stem}-perspective-removed-${timestamp}.${format === "jpeg" ? "jpg" : "png"}`;
@@ -367,12 +367,12 @@ export class App {
 
   private setStage(stage: AppStage): void {
     this.stageFile.hidden = stage !== "file";
-    this.stagePoints.hidden = stage !== "points";
+    this.stageCorners.hidden = stage !== "corners";
     this.stageCrop.hidden = stage !== "crop";
     this.newFileButton.hidden = stage === "file";
     this.stageTitle.textContent = STAGE_TITLES[stage];
     document.title = `${DOCUMENT_TITLES[stage]} · Perspective Remover`;
-    this.editor.setStage(stage === "crop" ? "crop" : "points");
+    this.editor.setStage(stage === "crop" ? "crop" : "corners");
   }
 }
 

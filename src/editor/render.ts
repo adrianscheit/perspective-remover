@@ -19,7 +19,7 @@ export interface EditorScene {
 
 /** Draws the preview and overlays. All geometry is in CSS pixels (the context is DPR-scaled by the editor). */
 export function drawEditor(context: CanvasRenderingContext2D, scene: EditorScene): void {
-  context.clearRect(0, 0, scene.viewportState.size.width, scene.viewportState.size.height);
+  context.clearRect(0, 0, scene.viewportState.canvasSize.width, scene.viewportState.canvasSize.height);
   const { view, previewSize } = scene.viewportState;
   context.drawImage(
     scene.preview,
@@ -29,7 +29,7 @@ export function drawEditor(context: CanvasRenderingContext2D, scene: EditorScene
     previewSize.height * view.scale,
   );
 
-  if (scene.stage === "points") {
+  if (scene.stage === "corners") {
     const display = scene.quad.map((point) => scene.viewportState.toScreen(point));
     const center = {
       x: (display[0]!.x + display[1]!.x + display[2]!.x + display[3]!.x) / 4,

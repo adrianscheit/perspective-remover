@@ -3,7 +3,7 @@ import type { Point, Quad } from "./types";
 
 type AspectRatioEstimator = (quad: Quad, imageWidth: number, imageHeight: number, userRatio?: number) => number;
 
-const CENTERED_PINHOLE_STRATEGY = "centered-pinhole";
+export const CENTERED_PINHOLE_STRATEGY = "centered-pinhole";
 export const USER_PROVIDED_RATIO_STRATEGY = "user-provided";
 const INFERENCE_ERROR = "Could not infer the rectangle ratio with the centered-camera model. Adjust the corners or use a less oblique view.";
 const SQUARE: Quad = [
@@ -14,8 +14,8 @@ const SQUARE: Quad = [
 ];
 
 export const ASPECT_RATIO_STRATEGIES = {
-  [CENTERED_PINHOLE_STRATEGY]: estimateWithCenteredPinhole,
-  [USER_PROVIDED_RATIO_STRATEGY]: estimateUserProvidedRatio,
+  [CENTERED_PINHOLE_STRATEGY]: estimateFromCenteredPinhole,
+  [USER_PROVIDED_RATIO_STRATEGY]: estimateFromUserRatio,
 } satisfies Record<string, AspectRatioEstimator>;
 
 export type AspectRatioStrategy = keyof typeof ASPECT_RATIO_STRATEGIES;
@@ -35,7 +35,7 @@ export function isAspectRatioStrategy(value: string): value is AspectRatioStrate
   return Object.prototype.hasOwnProperty.call(ASPECT_RATIO_STRATEGIES, value);
 }
 
-function estimateUserProvidedRatio(
+function estimateFromUserRatio(
   _quad: Quad,
   _imageWidth: number,
   _imageHeight: number,
@@ -47,7 +47,7 @@ function estimateUserProvidedRatio(
   return userRatio;
 }
 
-function estimateWithCenteredPinhole(quad: Quad, imageWidth: number, imageHeight: number): number {
+function estimateFromCenteredPinhole(quad: Quad, imageWidth: number, imageHeight: number): number {
   if (!Number.isFinite(imageWidth) || !Number.isFinite(imageHeight) || imageWidth <= 0 || imageHeight <= 0) {
     throw new Error("Image dimensions must be positive numbers");
   }
@@ -142,14 +142,14 @@ function estimateAffineRectangleRatio(quad: Quad): number {
   };
   const horizontalLength = Math.hypot(horizontal.x, horizontal.y);
   const verticalLength = Math.hypot(vertical.x, vertical.y);
-  const perpendicularity = (horizontal.x * vertical.x + horizontal.y * vertical.y)
+  const directionCosine = (horizontal.x * vertical.x + horizontal.y * vertical.y)
     / (horizontalLength * verticalLength);
 
   if (
-    !Number.isFinite(perpendicularity)
+    !Number.isFinite(directionCosine)
     || horizontalLength <= 0
     || verticalLength <= 0
-    || Math.abs(perpendicularity) > 1e-6
+    || Math.abs(directionCosine) > 1e-6
   ) {
     throw new Error(INFERENCE_ERROR);
   }

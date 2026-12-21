@@ -1,11 +1,11 @@
 import { describe, expect, test } from "bun:test";
-import { hitTest } from "../src/editor/hitTest";
+import { hitTest } from "../src/editor/hit-test";
 import { clampNormalized, MAX_RELATIVE_ZOOM, Viewport } from "../src/editor/viewport";
 import type { RectSize } from "../src/types";
 
 const preview: RectSize = { width: 1000, height: 500 };
-const viewport: RectSize = { width: 500, height: 500 };
-const createViewport = (): Viewport => new Viewport(preview, viewport);
+const canvasSize: RectSize = { width: 500, height: 500 };
+const createViewport = (): Viewport => new Viewport(preview, canvasSize);
 
 describe("Viewport", () => {
   test("fits the preview in the canvas and handles degenerate sizes", () => {
@@ -13,7 +13,7 @@ describe("Viewport", () => {
     expect(view.fit).toEqual({ scale: 0.5, x: 0, y: 125 });
     expect(view.relativeZoom()).toBe(1);
     expect(view.isZoomed()).toBe(false);
-    expect(new Viewport({ width: 0, height: 10 }, viewport).fit).toEqual({ scale: 1, x: 0, y: 0 });
+    expect(new Viewport({ width: 0, height: 10 }, canvasSize).fit).toEqual({ scale: 1, x: 0, y: 0 });
   });
 
   test("keeps the anchored preview point stationary", () => {
@@ -71,7 +71,7 @@ describe("Viewport", () => {
     const panned = view.panBy(-100000, -100000);
     // at 2x the image is 1000x500 on screen; origin is clamped so >=80px stays visible
     expect(panned.x).toBeGreaterThanOrEqual(80 - preview.width * panned.scale);
-    expect(panned.x).toBeLessThanOrEqual(viewport.width - 80);
+    expect(panned.x).toBeLessThanOrEqual(canvasSize.width - 80);
     expect(view.setView(panned)).toEqual(panned);
   });
 
@@ -85,16 +85,16 @@ describe("Viewport", () => {
     expect(clampNormalized({ x: -1, y: 2 })).toEqual({ x: 0, y: 1 });
   });
 
-  test("preserves relative zoom and centre point across resize", () => {
+  test("preserves relative zoom and center point across resize", () => {
     const view = createViewport();
     view.zoomAtPoint({ x: 250, y: 250 }, 2);
-    const centreBefore = view.toNormalized({ x: 250, y: 250 });
-    const newViewport: RectSize = { width: 1000, height: 250 };
-    view.resize(preview, newViewport);
+    const centerBefore = view.toNormalized({ x: 250, y: 250 });
+    const newCanvasSize: RectSize = { width: 1000, height: 250 };
+    view.resize(preview, newCanvasSize);
     expect(view.relativeZoom()).toBeCloseTo(2, 10);
-    const centreAfter = view.toNormalized({ x: 500, y: 125 });
-    expect(centreAfter.x).toBeCloseTo(centreBefore.x, 8);
-    expect(centreAfter.y).toBeCloseTo(centreBefore.y, 8);
+    const centerAfter = view.toNormalized({ x: 500, y: 125 });
+    expect(centerAfter.x).toBeCloseTo(centerBefore.x, 8);
+    expect(centerAfter.y).toBeCloseTo(centerBefore.y, 8);
   });
   test("unzoomed views refit to the new fit", () => {
     const view = createViewport();

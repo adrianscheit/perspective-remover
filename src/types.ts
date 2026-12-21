@@ -5,14 +5,6 @@ export interface Point {
 
 export type Quad = readonly [Point, Point, Point, Point];
 
-export interface ImageLayout {
-  readonly x: number;
-  readonly y: number;
-  readonly width: number;
-  readonly height: number;
-  readonly scale: number;
-}
-
 export interface RectSize {
   readonly width: number;
   readonly height: number;

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import type { Bounds, Point, RectSize } from "../src/types";
 import {
   applyTransform,
   canvasClientPoint,
@@ -6,22 +7,13 @@ import {
   loadMockPhoto,
   readPngSize,
   samplePngPixels,
-  type NormalizedPoint,
-  type PngSize,
 } from "./utils";
-
-interface CropBounds {
-  readonly left: number;
-  readonly top: number;
-  readonly right: number;
-  readonly bottom: number;
-}
 
 async function dragCropHandle(
   page: Page,
-  previewSize: PngSize,
-  from: NormalizedPoint,
-  to: NormalizedPoint,
+  previewSize: RectSize,
+  from: Point,
+  to: Point,
 ): Promise<void> {
   const start = await canvasClientPoint(page, previewSize, from);
   const end = await canvasClientPoint(page, previewSize, to);
@@ -40,10 +32,10 @@ test("exports exactly the area selected by the crop frame", async ({ page }) => 
   await page.setViewportSize({ width: 2400, height: 1200 });
   await loadMockPhoto(page);
   const transform = await applyTransform(page, "centered-pinhole");
-  const previewSize: PngSize = { width: transform.width, height: transform.height };
+  const previewSize: RectSize = { width: transform.width, height: transform.height };
 
-  const targetCrop: CropBounds = { left: 0.18, top: 0.2, right: 0.82, bottom: 0.8 };
-  let currentCrop: CropBounds = { left: 0, top: 0, right: 1, bottom: 1 };
+  const targetCrop: Bounds = { left: 0.18, top: 0.2, right: 0.82, bottom: 0.8 };
+  let currentCrop: Bounds = { left: 0, top: 0, right: 1, bottom: 1 };
 
   await dragCropHandle(
     page,

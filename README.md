@@ -80,7 +80,7 @@ The `dist/` output can be hosted by any static web server.
 - `src/editor.ts` — editor state and canvas integration
 - `src/editor/interactions.ts` — pointer, keyboard, wheel, pinch, and pan handling
 - `src/editor/viewport.ts` — fit, resize, zoom, pan, and coordinate transforms
-- `src/editor/hitTest.ts` — handle and edge hit testing
+- `src/editor/hit-test.ts` — handle and edge hit testing
 - `src/editor/render.ts` — canvas rendering
 - `src/aspect-ratio.ts` — registered automatic and user-provided ratio strategies
 - `src/output-size.ts` — adaptive output size with a long-side cap

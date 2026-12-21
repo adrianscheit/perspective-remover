@@ -1,5 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 import { readFile } from "node:fs/promises";
+import type { Point, RectSize } from "../src/types";
 
 export interface TransformResult {
   readonly status: string;
@@ -7,18 +8,8 @@ export interface TransformResult {
   readonly height: number;
 }
 
-export interface PngSize {
-  readonly width: number;
-  readonly height: number;
-}
-
 export interface SamplePoint {
   readonly name: string;
-  readonly x: number;
-  readonly y: number;
-}
-
-export interface NormalizedPoint {
   readonly x: number;
   readonly y: number;
 }
@@ -46,7 +37,7 @@ export async function loadMockPhoto(page: Page): Promise<void> {
     mimeType: "image/png",
     buffer: await createMockPhoto(page),
   });
-  await expect(page.locator("#stagePoints")).toBeVisible();
+  await expect(page.locator("#stageCorners")).toBeVisible();
 }
 
 export async function applyTransform(
@@ -88,7 +79,7 @@ export async function exportPng(page: Page): Promise<Buffer> {
   return readFile(downloadPath);
 }
 
-export function readPngSize(png: Buffer): PngSize {
+export function readPngSize(png: Buffer): RectSize {
   expect(png.toString("ascii", 1, 4)).toBe("PNG");
   return {
     width: png.readUInt32BE(16),
@@ -130,8 +121,8 @@ export async function samplePngPixels(
 
 export async function canvasClientPoint(
   page: Page,
-  previewSize: PngSize,
-  normalized: NormalizedPoint,
+  previewSize: RectSize,
+  normalized: Point,
 ): Promise<{ x: number; y: number }> {
   return page.locator("#sourceCanvas").evaluate((canvas, { size, point }) => {
     const rect = canvas.getBoundingClientRect();

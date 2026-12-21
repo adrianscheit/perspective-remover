@@ -10,27 +10,27 @@ const PAN_MARGIN = 80;
 /** Owns the dimensions, fit transform, and current view for one image canvas. */
 export class Viewport {
   private _previewSize: RectSize = { width: 0, height: 0 };
-  private _size: RectSize = { width: 0, height: 0 };
+  private _canvasSize: RectSize = { width: 0, height: 0 };
   private _fit: ViewTransform = { scale: 1, x: 0, y: 0 };
   private _view: ViewTransform = this._fit;
 
-  constructor(previewSize: RectSize = this._previewSize, size: RectSize = this._size) {
-    this.resize(previewSize, size);
+  constructor(previewSize: RectSize = this._previewSize, canvasSize: RectSize = this._canvasSize) {
+    this.resize(previewSize, canvasSize);
   }
 
   get previewSize(): RectSize { return this._previewSize; }
-  get size(): RectSize { return this._size; }
+  get canvasSize(): RectSize { return this._canvasSize; }
   get fit(): ViewTransform { return this._fit; }
   get view(): ViewTransform { return this._view; }
 
-  resize(previewSize: RectSize, size: RectSize): ViewTransform {
+  resize(previewSize: RectSize, canvasSize: RectSize): ViewTransform {
     const previous = this._view;
     const previousFit = this._fit;
-    const previousSize = this._size;
+    const previousCanvasSize = this._canvasSize;
     this._previewSize = previewSize;
-    this._size = size;
+    this._canvasSize = canvasSize;
     this._fit = this.fitTransform();
-    this._view = this.refit(previous, previousFit, previousSize);
+    this._view = this.refit(previous, previousFit, previousCanvasSize);
     return this._view;
   }
 
@@ -103,20 +103,20 @@ export class Viewport {
 
   private fitTransform(): ViewTransform {
     const { width, height } = this._previewSize;
-    if (width <= 0 || height <= 0 || this._size.width <= 0 || this._size.height <= 0) {
+    if (width <= 0 || height <= 0 || this._canvasSize.width <= 0 || this._canvasSize.height <= 0) {
       return { scale: 1, x: 0, y: 0 };
     }
-    const scale = Math.min(this._size.width / width, this._size.height / height);
+    const scale = Math.min(this._canvasSize.width / width, this._canvasSize.height / height);
     return {
       scale,
-      x: (this._size.width - width * scale) / 2,
-      y: (this._size.height - height * scale) / 2,
+      x: (this._canvasSize.width - width * scale) / 2,
+      y: (this._canvasSize.height - height * scale) / 2,
     };
   }
 
   private clampView(view: ViewTransform): ViewTransform {
     const { width, height } = this._previewSize;
-    const { width: viewportWidth, height: viewportHeight } = this._size;
+    const { width: viewportWidth, height: viewportHeight } = this._canvasSize;
     if (width <= 0 || height <= 0 || viewportWidth <= 0 || viewportHeight <= 0 || this._fit.scale <= 0) {
       return this._fit;
     }
@@ -125,10 +125,10 @@ export class Viewport {
       Math.max(this._fit.scale * MIN_RELATIVE_ZOOM, view.scale),
     );
 
-    const clampAxis = (origin: number, imageSize: number, size: number): number => {
+    const clampAxis = (origin: number, imageSize: number, canvasExtent: number): number => {
       const min = PAN_MARGIN - imageSize;
-      const max = size - PAN_MARGIN;
-      return min <= max ? Math.min(max, Math.max(min, origin)) : (size - imageSize) / 2;
+      const max = canvasExtent - PAN_MARGIN;
+      return min <= max ? Math.min(max, Math.max(min, origin)) : (canvasExtent - imageSize) / 2;
     };
     return {
       scale,
@@ -147,12 +147,12 @@ export class Viewport {
     ) {
       return this._fit;
     }
-    const centre = this.toNormalized({ x: previousSize.width / 2, y: previousSize.height / 2 }, previous);
+    const center = this.toNormalized({ x: previousSize.width / 2, y: previousSize.height / 2 }, previous);
     const scale = this._fit.scale * (previousFit.scale > 0 ? previous.scale / previousFit.scale : 1);
     return this.clampView({
       scale,
-      x: this._size.width / 2 - centre.x * this._previewSize.width * scale,
-      y: this._size.height / 2 - centre.y * this._previewSize.height * scale,
+      x: this._canvasSize.width / 2 - center.x * this._previewSize.width * scale,
+      y: this._canvasSize.height / 2 - center.y * this._previewSize.height * scale,
     });
   }
 

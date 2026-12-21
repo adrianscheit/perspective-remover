@@ -1,6 +1,6 @@
 import { boundsCorners, moveCropEdge, moveQuadEdge, resizeCrop } from "../geometry";
 import type { Point, Quad, Bounds, ViewTransform } from "../types";
-import { hitTest, NONE } from "./hitTest";
+import { hitTest } from "./hit-test";
 import { clampNormalized, Viewport } from "./viewport";
 
 /** Everything the controller needs from the editor, without depending on the editor class. */
@@ -26,7 +26,7 @@ type Drag =
   | { readonly kind: "pan"; readonly start: Point; readonly origin: ViewTransform };
 
 interface Pinch {
-  centre: Point;
+  center: Point;
   distance: number;
 }
 
@@ -71,7 +71,7 @@ export class InteractionController {
     this.selectedHandle = -1;
   }
 
-  /** Zooms by a factor around a screen point (viewport centre by default). */
+  /** Zooms by a factor around a screen point (viewport center by default). */
   zoom(factor: number, anchor?: Point): void {
     if (!this.hooks.hasPreview()) return;
     const rect = this.canvas.getBoundingClientRect();
@@ -131,13 +131,13 @@ export class InteractionController {
         this.selectedHandle = hit.index;
         this.drag = { kind: "quad-handle", index: hit.index };
         this.capture(event.pointerId);
-        this.moveQuadHandle(point, hit.index);
+        this.dragQuadCorner(point, hit.index);
         break;
       case "crop-handle":
         this.selectedHandle = hit.index;
         this.drag = { kind: "crop-handle", index: hit.index };
         this.capture(event.pointerId);
-        this.moveCropHandle(point, hit.index);
+        this.dragCropCorner(point, hit.index);
         break;
       case "quad-edge":
         this.selectedHandle = -1;
@@ -164,15 +164,15 @@ export class InteractionController {
     if (this.pinch) { this.movePinch(); return; }
     if (!this.drag) { this.updateHoverCursor(point); return; }
     switch (this.drag.kind) {
-      case "quad-handle": this.moveQuadHandle(point, this.drag.index); break;
-      case "crop-handle": this.moveCropHandle(point, this.drag.index); break;
+      case "quad-handle": this.dragQuadCorner(point, this.drag.index); break;
+      case "crop-handle": this.dragCropCorner(point, this.drag.index); break;
       case "quad-edge": {
-        const d = this.screenDelta(point, this.drag.start);
+        const d = this.normalizedDelta(point, this.drag.start);
         this.hooks.setQuad(moveQuadEdge(this.drag.origin, this.drag.index, d.x, d.y));
         break;
       }
       case "crop-edge": {
-        const d = this.screenDelta(point, this.drag.start);
+        const d = this.normalizedDelta(point, this.drag.start);
         const off = this.drag.index === 0 || this.drag.index === 2 ? d.y : d.x;
         this.hooks.setCrop(moveCropEdge(this.drag.origin, this.drag.index, off));
         break;
@@ -292,11 +292,11 @@ export class InteractionController {
     else if (event.key === "ArrowDown") dy = stepY;
     else return;
     event.preventDefault();
-    if (this.isCropStage()) this.moveCropCorner(this.selectedHandle, dx, dy);
-    else this.moveQuadCorner(this.selectedHandle, dx, dy);
+    if (this.isCropStage()) this.nudgeCropCorner(this.selectedHandle, dx, dy);
+    else this.nudgeQuadCorner(this.selectedHandle, dx, dy);
   }
 
-  private moveQuadCorner(index: number, dx: number, dy: number): void {
+  private nudgeQuadCorner(index: number, dx: number, dy: number): void {
     const points = [...this.hooks.quad()] as Point[];
     const current = points[index];
     if (!current) return;
@@ -304,7 +304,7 @@ export class InteractionController {
     this.hooks.setQuad(points as unknown as Quad);
   }
 
-  private moveCropCorner(index: number, dx: number, dy: number): void {
+  private nudgeCropCorner(index: number, dx: number, dy: number): void {
     const crop = this.hooks.crop();
     const corner = boundsCorners(crop)[index];
     if (!corner) return;
@@ -316,7 +316,7 @@ export class InteractionController {
     const pts = [...this.pointers.values()];
     if (pts.length !== 2) return null;
     return {
-      centre: { x: (pts[0]!.x + pts[1]!.x) / 2, y: (pts[0]!.y + pts[1]!.y) / 2 },
+      center: { x: (pts[0]!.x + pts[1]!.x) / 2, y: (pts[0]!.y + pts[1]!.y) / 2 },
       distance: Math.hypot(pts[0]!.x - pts[1]!.x, pts[0]!.y - pts[1]!.y),
     };
   }
@@ -325,8 +325,8 @@ export class InteractionController {
     const next = this.currentPinch();
     if (!next || !this.pinch) return;
     const viewport = this.hooks.viewport();
-    if (this.pinch.distance > 0) viewport.zoomAtPoint(next.centre, next.distance / this.pinch.distance);
-    viewport.panBy(next.centre.x - this.pinch.centre.x, next.centre.y - this.pinch.centre.y);
+    if (this.pinch.distance > 0) viewport.zoomAtPoint(next.center, next.distance / this.pinch.distance);
+    viewport.panBy(next.center.x - this.pinch.center.x, next.center.y - this.pinch.center.y);
     this.hooks.viewChanged();
     this.pinch = next;
   }
@@ -335,10 +335,10 @@ export class InteractionController {
     if (this.spaceHeld) { this.canvas.style.cursor = "grab"; return; }
     if (!this.hooks.hasPreview()) { this.canvas.style.cursor = "crosshair"; return; }
     const hit = hitTest(point, this.hooks.quadDisplay(), this.hooks.cropDisplay());
-    this.canvas.style.cursor = hit.kind !== NONE.kind ? "move" : "grab";
+    this.canvas.style.cursor = hit.kind !== "none" ? "move" : "grab";
   }
 
-  private screenDelta(point: Point, start: Point): Point {
+  private normalizedDelta(point: Point, start: Point): Point {
     const viewport = this.hooks.viewport();
     const size = viewport.previewSize;
     const scale = viewport.view.scale;
@@ -346,14 +346,14 @@ export class InteractionController {
     return { x: (point.x - start.x) / (size.width * scale), y: (point.y - start.y) / (size.height * scale) };
   }
 
-  private moveQuadHandle(point: Point, index: number): void {
+  private dragQuadCorner(point: Point, index: number): void {
     const n = clampNormalized(this.hooks.viewport().toNormalized(point));
     const pts = [...this.hooks.quad()] as Point[];
     pts[index] = n;
     this.hooks.setQuad(pts as unknown as Quad);
   }
 
-  private moveCropHandle(point: Point, index: number): void {
+  private dragCropCorner(point: Point, index: number): void {
     const n = this.hooks.viewport().toNormalized(point);
     this.hooks.setCrop(resizeCrop(this.hooks.crop(), index, n));
   }

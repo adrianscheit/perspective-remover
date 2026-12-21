@@ -220,12 +220,6 @@ export function hatchUnderEdge(
   return segments;
 }
 
-export function quadBounds(quad: Quad): { minX: number; minY: number; maxX: number; maxY: number } {
-  const xs = quad.map((point) => point.x);
-  const ys = quad.map((point) => point.y);
-  return { minX: Math.min(...xs), minY: Math.min(...ys), maxX: Math.max(...xs), maxY: Math.max(...ys) };
-}
-
 export function isConvexQuad(quad: Quad): boolean {
   let sign = 0;
   for (let i = 0; i < 4; i++) {

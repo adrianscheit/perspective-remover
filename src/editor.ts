@@ -6,10 +6,10 @@ import type { Bounds, Quad } from "./types";
 
 export interface ZoomChange {
   readonly relative: number;
-  readonly zoomed: boolean;
+  readonly moved: boolean;
 }
 
-export type EditorStage = "points" | "crop";
+export type EditorStage = "corners" | "crop";
 
 /**
  * Editor state + canvas backing store. Rendering lives in `editor/render.ts`,
@@ -25,9 +25,9 @@ export class QuadEditor {
   private preview: CanvasImageSource | null = null;
   private readonly viewport = new Viewport();
   private applied = false;
-  private normalized: Quad;
+  private normalizedQuad: Quad;
   private crop: Bounds = { left: 0, top: 0, right: 1, bottom: 1 };
-  private stage: EditorStage = "points";
+  private stage: EditorStage = "corners";
 
   constructor(
     canvas: HTMLCanvasElement,
@@ -40,7 +40,7 @@ export class QuadEditor {
     const context = canvas.getContext("2d");
     if (!context) throw new Error("Canvas 2D context unavailable");
     this.context = context;
-    this.normalized = initial;
+    this.normalizedQuad = initial;
     canvas.tabIndex = 0;
     canvas.setAttribute(
       "aria-label",
@@ -69,7 +69,7 @@ export class QuadEditor {
     this.resize({ width: this.image.naturalWidth, height: this.image.naturalHeight });
   }
 
-  setAppliedPreview(canvas: HTMLCanvasElement, imageQuad: Quad): void {
+  setAppliedPreview(canvas: HTMLCanvasElement, photoOutline: Quad): void {
     this.preview = canvas;
     this.applied = true;
     this.interactions.clearSelection();
@@ -78,20 +78,20 @@ export class QuadEditor {
       x: point.x / canvas.width,
       y: point.y / canvas.height,
     })) as unknown as Quad;
-    // The crop starts inside the transformed photo (imageQuad min/max)
-    const normalizedImageQuad = normalize(imageQuad);
+    // The crop starts inside the transformed photo (photoOutline min/max)
+    const normalizedPhotoOutline = normalize(photoOutline);
     this.crop = {
-      top: Math.max(normalizedImageQuad[0].y, normalizedImageQuad[1].y),
-      right: Math.min(normalizedImageQuad[1].x, normalizedImageQuad[2].x),
-      bottom: Math.min(normalizedImageQuad[2].y, normalizedImageQuad[3].y),
-      left: Math.max(normalizedImageQuad[0].x, normalizedImageQuad[3].x),
+      top: Math.max(normalizedPhotoOutline[0].y, normalizedPhotoOutline[1].y),
+      right: Math.min(normalizedPhotoOutline[1].x, normalizedPhotoOutline[2].x),
+      bottom: Math.min(normalizedPhotoOutline[2].y, normalizedPhotoOutline[3].y),
+      left: Math.max(normalizedPhotoOutline[0].x, normalizedPhotoOutline[3].x),
     };
     this.viewport.reset();
     this.resize({ width: canvas.width, height: canvas.height });
   }
 
   setQuad(quad: Quad): void {
-    this.normalized = quad;
+    this.normalizedQuad = quad;
     this.draw();
   }
 
@@ -100,13 +100,9 @@ export class QuadEditor {
     return this.preview as HTMLImageElement | HTMLCanvasElement;
   }
 
-  getQuadInImagePixels(): Quad {
-    return this.normalized.map((point) => this.viewport.toScreen(point)) as unknown as Quad;
-  }
-
-  toNaturalQuad(): Quad {
+  toPreviewPixelQuad(): Quad {
     if (!this.image) throw new Error("No source image loaded");
-    return this.normalized.map((point) => ({
+    return this.normalizedQuad.map((point) => ({
       x: point.x * this.viewport.previewSize.width,
       y: point.y * this.viewport.previewSize.height,
     })) as unknown as Quad;
@@ -114,10 +110,6 @@ export class QuadEditor {
 
   getImage(): HTMLImageElement | null {
     return this.image;
-  }
-
-  isApplied(): boolean {
-    return this.applied;
   }
 
   resize(previewSize = this.viewport.previewSize): void {
@@ -133,15 +125,15 @@ export class QuadEditor {
 
   private hooks(): InteractionHooks {
     return {
-      quad: () => this.normalized,
+      quad: () => this.normalizedQuad,
       crop: () => this.crop,
-      quadDisplay: () => this.stage === "points"
-        ? this.normalized.map((p) => this.viewport.toScreen(p))
+      quadDisplay: () => this.stage === "corners"
+        ? this.normalizedQuad.map((p) => this.viewport.toScreen(p))
         : [],
       cropDisplay: () => this.stage === "crop" && this.applied
         ? boundsCorners(this.crop).map((p) => this.viewport.toScreen(p))
         : null,
-      setQuad: (quad) => { this.normalized = quad; this.draw(); this.onChange(); },
+      setQuad: (quad) => { this.normalizedQuad = quad; this.draw(); this.onChange(); },
       setCrop: (crop) => { this.crop = crop; this.draw(); },
       viewport: () => this.viewport,
       hasPreview: () => this.preview !== null,
@@ -163,7 +155,7 @@ export class QuadEditor {
 
   private emitZoom(): void {
     const relative = this.getRelativeZoom();
-    this.onZoomChange?.({ relative, zoomed: this.viewport.isMoved() });
+    this.onZoomChange?.({ relative, moved: this.viewport.isMoved() });
   }
 
   getCropBounds(): { left: number; top: number; right: number; bottom: number } {
@@ -172,13 +164,13 @@ export class QuadEditor {
 
   draw(): void {
     if (!this.preview) {
-      this.context.clearRect(0, 0, this.viewport.size.width, this.viewport.size.height);
+      this.context.clearRect(0, 0, this.viewport.canvasSize.width, this.viewport.canvasSize.height);
       return;
     }
     drawEditor(this.context, {
       preview: this.preview,
       viewportState: this.viewport,
-      quad: this.normalized,
+      quad: this.normalizedQuad,
       crop: this.crop,
       applied: this.applied,
       activeHandle: this.interactions.activeHandle,
